@@ -8,6 +8,15 @@ const $$ = (s, from = document) => [...from.querySelectorAll(s)];
 const side = t => t.clientX < 40 ? -1 : t.clientX > innerWidth - 30 ? 1 : 0;
 const across = (a, b) => { const x = b.clientX - a.clientX, y = b.clientY - a.clientY; return Math.abs(x) > 40 && Math.abs(x) > 1.5 * Math.abs(y) ? Math.sign(x) : 0; };
 
+/* The two sites share one address, so what this one remembers is kept under its own folder name. */
+const folder = p => p.slice(0, p.lastIndexOf("/") + 1), file = p => p.slice(p.lastIndexOf("/") + 1) || "index.html";
+const memo = {
+  put(k, v) { try { sessionStorage.setItem(folder(location.pathname) + k, JSON.stringify(v)); } catch {} },
+  take(k) { try { const n = folder(location.pathname) + k, v = JSON.parse(sessionStorage.getItem(n)); sessionStorage.removeItem(n); return v; } catch { return null; } }
+};
+const arrival = performance.getEntriesByType("navigation")[0]?.type;
+let home = null;
+
 /* Home: one whole photograph with its words at a time. */
 const act = $(".scenes");
 if (act) {
@@ -22,7 +31,6 @@ if (act) {
     scenes.forEach((s, k) => s.classList.toggle("on", k === i));
     document.body.classList.toggle("up", i === n - 1);
     onward.innerHTML = i === n - 1 ? "Back to the start" : `<span>Next:</span> ${names[i + 1]}`;
-    try { sessionStorage.setItem("scene", i); } catch {}
   };
   const step = () => (act.offsetHeight - set.offsetHeight) / n;
   const read = () => { if (!touch.matches) show(Math.floor(-act.getBoundingClientRect().top / step())); };
@@ -32,7 +40,7 @@ if (act) {
     show(i);
   };
   onward.hidden = false;
-  onward.addEventListener("click", () => go(at === n - 1 ? 0 : at + 1));
+  onward.addEventListener("click", () => { go(at === n - 1 ? 0 : at + 1); settle(); });
   scenes.forEach((s, i) => s.addEventListener("focusin", () => { if (i !== at) go(i); }));
   addEventListener("scroll", read, { passive: true });
   addEventListener("resize", read);
@@ -41,15 +49,14 @@ if (act) {
     const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]
       ?? (e.key === " " && !e.target.closest("button,a") ? (e.shiftKey ? -1 : 1) : 0);
     if (!d || at + d < 0 || at + d >= n) return;
-    e.preventDefault(); go(at + d);
+    e.preventDefault(); go(at + d); settle();
   });
   // On the home page itself the name goes straight back to the opening view.
   $$(".home-link").forEach(a => a.addEventListener("click", e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    $("#menu").close();
-    history.replaceState(null, "", location.pathname);
-    go(0);
+    if (history.state?.list) toOpening();
+    else { $("#menu").close(); history.replaceState(history.state, "", location.pathname); go(0); }
   }));
   // One swipe, up or sideways, turns exactly one scene, however hard the flick.
   let from = null;
@@ -60,7 +67,7 @@ if (act) {
     if (!from) return;
     const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY, d = Math.abs(x) > Math.abs(y) ? x : y;
     if (d === x && side(from)) return;
-    if (Math.abs(d) > 28) { from = null; go(at + Math.sign(d)); }
+    if (Math.abs(d) > 28) { from = null; go(at + Math.sign(d)); settle(); }
   }, { passive: false });
   set.addEventListener("touchend", e => { if (from && side(from) === 1 && across(from, e.changedTouches[0]) === -1) go(at + 1); from = null; });
   set.addEventListener("touchcancel", () => { from = null; });
@@ -69,15 +76,12 @@ if (act) {
   set.addEventListener("wheel", e => {
     if (!touch.matches) return;
     e.preventDefault();
-    if (e.timeStamp - quiet > 160 && Math.abs(e.deltaY) > 4) go(at + Math.sign(e.deltaY));
+    if (e.timeStamp - quiet > 160 && Math.abs(e.deltaY) > 4) { go(at + Math.sign(e.deltaY)); settle(); }
     quiet = e.timeStamp;
   }, { passive: false });
-  // Coming back from a project returns to that project.
-  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-  let start = 0;
-  try { if (back) start = +sessionStorage.getItem("scene") || 0; } catch {}
-  if (!start && location.hash === "#work") start = 1;
-  if (touch.matches) show(start); else if (location.hash === "#work" && !back) go(1); else read();
+  const start = history.state?.list ? history.state.scene : location.hash === "#work" ? 1 : 0;
+  if (touch.matches) show(start); else if (start && arrival !== "back_forward") go(start); else read();
+  home = { go, get at() { return at; }, find: f => scenes.findLastIndex(s => $(`a[href="${f}"]`, s)) };
 }
 
 /* A play: the photographs change by themselves while the facts stay put. */
@@ -145,11 +149,8 @@ const openMenu = (li, back) => {
 $(".menu-button").addEventListener("click", () => openMenu(here, false));
 // A page left through its menu is marked in the browser's history, so going back to it finds the menu open again.
 const mark = to => { try { history.replaceState({ ...history.state, menu: to }, ""); } catch {} };
-$$("a", menu).forEach(a => a.addEventListener("click", e => {
-  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) mark(panels.indexOf(a.closest("li")));
-}));
 panels.forEach(li => {
-  li.addEventListener("pointerenter", () => pick(li));
+  li.addEventListener("pointerenter", () => { if (matchMedia("(hover:hover)").matches) pick(li); });
   li.addEventListener("focusin", () => { if ($("a", li).matches(":focus-visible")) pick(li); });
 });
 menu.addEventListener("keydown", e => {
@@ -161,12 +162,83 @@ menu.addEventListener("keydown", e => {
   $("a", next).focus(); pick(next);
 });
 $(".close", menu).addEventListener("click", () => menu.close());
-menu.addEventListener("close", () => { document.documentElement.classList.remove("held"); mark(null); });
-addEventListener("pageshow", e => {
-  const from = history.state?.menu;
-  const back = e.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-  if (back && from != null) { openMenu(panels[from] || here, true); menu.tabIndex = -1; menu.focus(); }
+menu.addEventListener("close", () => { document.documentElement.classList.remove("held"); mark(null); settle(); });
+
+/* Going back. From a play, back leads to the list it was chosen from (the home page where it stood, or the open menu), and
+   back again to the opening view. For that the home page adds one single step, and only when something is opened from the
+   list. history.state: n = steps from the opening view, list = this step is the list, scene and menu = how it stood. */
+let leaving = false;
+function toOpening() { if (!leaving) { leaving = true; history.back(); } }
+// The list turned back to its first view is the opening view: do not keep two of them.
+function settle() { if (home && history.state?.list && home.at === 0 && !menu.open) toOpening(); }
+const restore = () => {
+  let s = history.state;
+  if (home && s?.list) {
+    const last = memo.take("list"); // another play was opened since, without returning here
+    if (last) {
+      const i = last.menu ? panels.findIndex(p => $("a", p).getAttribute("href") === last.file) : null;
+      s = { ...s, menu: i, scene: last.menu ? s.scene : Math.max(0, home.find(last.file)) };
+      history.replaceState(s, "");
+    }
+    home.go(s.scene);
+  } else if (home && s?.n === 0) { if (menu.open) menu.close(); home.go(0); return; }
+  if (s?.menu != null) { openMenu(panels[s.menu] || here, true); menu.tabIndex = -1; menu.focus(); }
   else if (menu.open) menu.close();
+};
+addEventListener("popstate", () => { leaving = false; if (home && history.state?.n != null) restore(); });
+addEventListener("pageshow", e => { leaving = false; if (e.persisted) restore(); });
+// The short fade between two pages sits on top of the new one: hand a click made meanwhile to what is under it.
+addEventListener("click", e => {
+  if (!e.isTrusted || e.target !== document.documentElement) return;
+  const until = performance.now() + 600;
+  (function look() {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent("click", e));
+    else if (performance.now() < until) requestAnimationFrame(look);
+  })();
+});
+const steps = memo.take("next");
+if (arrival === "navigate" && steps != null) history.replaceState({ ...history.state, n: steps }, "");
+if (arrival === "back_forward") restore();
+
+document.addEventListener("click", e => {
+  const a = e.target.closest?.("a[href]");
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const to = new URL(a.href), f = file(to.pathname), inMenu = menu.contains(a);
+  if (to.origin !== location.origin || folder(to.pathname) !== folder(location.pathname)) return;
+  if (f === file(location.pathname)) { if (inMenu) { e.preventDefault(); menu.close(); } return; }
+  const row = inMenu ? panels.indexOf(a.closest("li")) : null;
+  a.blur(); // a page kept in memory would otherwise pick this link again on return
+  if (home) {
+    if ((inMenu || home.at) && !history.state?.list) {
+      history.scrollRestoration = "manual"; // restore() puts both back where they stood
+      history.replaceState({ n: 0 }, "");
+      history.pushState({ n: 1, list: true }, "");
+    }
+    const list = !!history.state?.list;
+    history.replaceState(list ? { n: 1, list, scene: home.at, menu: row } : { n: 0 }, "");
+    memo.take("list");
+    memo.put("next", list ? 2 : 1);
+    return;
+  }
+  const n = history.state?.n;
+  if (f === "index.html") {
+    if (!(n > 0)) return;
+    // Return to the opening view that is already there instead of adding another one.
+    e.preventDefault();
+    const other = setTimeout(() => location.assign(to), 900);
+    addEventListener("pagehide", () => clearTimeout(other), { once: true });
+    history.go(-n);
+  } else if (n > 1) {
+    // From one play straight to another: the new one takes its place, so back still leads to the list.
+    e.preventDefault();
+    memo.put("list", { file: f, menu: inMenu });
+    memo.put("next", n);
+    location.replace(to);
+  } else {
+    mark(row);
+    if (n != null) memo.put("next", n + 1);
+  }
 });
 
 // Home and About: a swipe in from the left shows the menu, whenever the browser has not used it to go back.
