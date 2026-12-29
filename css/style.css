@@ -40,7 +40,7 @@ a:hover{text-decoration-thickness:2px}
 
 /* Home */
 .open img{height:min(72svh,66.7vw);object-fit:cover;object-position:50% 22%}
-.open div{padding:0 var(--gutter);display:grid;grid-template-columns:3fr 2fr;gap:var(--gap);align-items:end}
+.open .intro{padding:0 var(--gutter);display:grid;grid-template-columns:3fr 2fr;gap:var(--gap);align-items:end}
 .work{padding:var(--space) var(--gutter) 0;display:grid;gap:var(--space)}
 .work li{display:grid;gap:18px}
 .work .text{display:grid;grid-template-columns:3fr 2fr;gap:6px var(--gap);align-items:baseline}
@@ -80,10 +80,10 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .next{font-size:clamp(1.25rem,2vw,1.65rem)}
 
 @media(max-width:760px){
-  .open div,.title,.words,.end,.work .text,.about,.foot{grid-template-columns:minmax(0,1fr)}
+  .open .intro,.title,.words,.end,.work .text,.about,.foot{grid-template-columns:minmax(0,1fr)}
   .open img{height:auto;aspect-ratio:4/5;object-position:50% 50%}
   .hero img{height:auto;aspect-ratio:4/5;object-position:58% 50%}
-  .open div{gap:20px;margin-top:20px}
+  .open .intro{gap:20px;margin-top:20px}
   .top{position:static}
   .work .right,.work .left,.work .small{width:100%}
   .about .text{order:-1;padding-bottom:48px}
@@ -103,6 +103,29 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .cv li{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid #0c0e1833}
 .cv li:last-child{border-bottom:1px solid #0c0e1833}
 .cv strong{font-weight:600}
+/* Parallax: each photo drifts inside its own frame, and pairs of photos pass at different speeds.
+   js/parallax.js sets --p for browsers without scroll timelines. */
+.frame{overflow:clip}
+@media(prefers-reduced-motion:no-preference){
+  .frame{view-timeline:--frame}
+  .photos figure:not([class]){view-timeline:--frame}
+  .work .text{view-timeline:--frame}
+  .frame img,.photos figure:not([class]) img{animation:drift 1s linear both paused;animation-delay:calc(var(--p,.5)*-1s)}
+  .frame.first img{animation-name:sink;animation-delay:calc(var(--p,0)*-1s)}
+  .photos figure:not([class]) img{animation-name:pass}
+  .photos figure:not([class]) + figure:not([class]) img{animation-direction:reverse}
+  .photos .bleed .frame{overflow:visible} /* black to the edge, so it can move whole, uncropped */
+  .photos .bleed .frame img{animation-name:pass}
+  .work .text>*{animation:lift 1s linear both paused;animation-delay:calc(var(--p,.5)*-1s)}
+  @supports(animation-timeline:view()){
+    .frame img,.photos figure:not([class]) img,.work .text>*{animation-duration:auto;animation-delay:0s;animation-play-state:running;animation-timeline:--frame}
+    .frame.first img{animation-range:exit}
+  }
+}
+@keyframes drift{from{transform:translateY(-7%) scale(1.15)}to{transform:translateY(7%) scale(1.15)}}
+@keyframes sink{to{transform:translateY(32%)}}
+@keyframes pass{from{transform:translateY(-2vw)}to{transform:translateY(2vw)}}
+@keyframes lift{from{transform:translateY(28px)}to{transform:translateY(-10px)}}
 @media(max-width:760px){
   .person{padding-top:28px}
   .person,.cv section{grid-template-columns:minmax(0,1fr)}
