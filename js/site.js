@@ -112,77 +112,30 @@ if (gallery && $(".row", gallery)) {
   turn(0); state();
 }
 
-/* The menu: a follow spot finds each photograph in the dark. */
-const menu = $("#menu"), stage = $(".stage", menu), items = $$(".list a", menu), shots = $$(".stage span", menu);
-const opener = $(".menu-button");
-const spot = { x: 0, y: 0, tx: 0, ty: 0, frame: 0 };
-let sweep = [];
-let lit = -1, layer = 0;
-const light = (i, still = false) => {
-  if (i === lit && !still) return;
-  const before = lit;
-  lit = i;
-  items.forEach((a, n) => a.classList.toggle("on", n === i));
-  const shot = shots[i];
-  shot.classList.add("on"); shot.style.zIndex = ++layer;
-  const settle = () => { if (lit === i) shots.forEach((s, n) => s.classList.toggle("on", n === i)); };
-  if (still || calm || before < 0 || !shot.animate) return settle();
-  // The light opens onto the next photograph from the side of its title, while the last one dims beneath it.
-  const row = items[i].getBoundingClientRect(), disc = stage.getBoundingClientRect(), below = disc.top > row.bottom;
-  const at = below ? "50% 0%" : `0% ${Math.max(0, Math.min(100, (row.top + row.height / 2 - disc.top) / disc.height * 100))}%`;
-  const time = { duration: 850, easing: "cubic-bezier(.3,.6,.15,1)" };
-  shots[before].animate([{ opacity: 1 }, { opacity: .25 }], time);
-  shot.animate([{ clipPath: `circle(0% at ${at})`, opacity: .4 }, { clipPath: `circle(145% at ${at})`, opacity: 1 }], time).finished.then(settle, () => {});
-};
-const move = () => {
-  const k = calm ? 1 : .14;
-  spot.x += (spot.tx - spot.x) * k; spot.y += (spot.ty - spot.y) * k;
-  for (const [k, v] of [["--mx", spot.x + "px"], ["--my", spot.y + "px"], ["--r", home[2] + "px"]]) stage.style.setProperty(k, v);
-  spot.frame = Math.abs(spot.tx - spot.x) + Math.abs(spot.ty - spot.y) > .5 ? requestAnimationFrame(move) : 0;
-};
-const aim = (x, y) => { spot.tx = x; spot.ty = y; if (!spot.frame) spot.frame = requestAnimationFrame(move); };
-// Where the light rests, and how wide it is: beside the titles, or below them on a phone.
-let home = [0, 0, 0];
-const rest = () => {
-  const list = $(".list", menu).getBoundingClientRect(), floor = $(".other", menu).getBoundingClientRect().top;
-  if (innerWidth > 760) return [innerWidth * .71, 58 + (floor - 58) / 2, Math.min(innerWidth * .225, (floor - 58) / 2 - 6)];
-  const r = Math.max(60, Math.min(innerWidth * .42, (floor - list.bottom) / 2 - 6));
-  return [innerWidth * .5, floor - r - 6, r];
-};
-// The light follows the pointer, but never far enough to cover the titles or leave the stage.
-const follow = (px, py) => {
-  const [x, y, r] = home, room = Math.max(0, innerWidth - r - 16 - x);
-  aim(x + room * Math.max(0, Math.min(1, (px - x) / room || 0)), y + (py - innerHeight / 2) / innerHeight * r * .5);
-};
-const stopSweep = () => { sweep.forEach(clearTimeout); sweep = []; };
-const current = Math.max(0, items.findIndex(a => a.hasAttribute("aria-current")));
-opener.addEventListener("click", () => {
+/* The menu: pointing at a photograph opens its panel; css/style.css does the rest. */
+const menu = $("#menu"), panels = $$(".panels li", menu);
+const pick = li => panels.forEach(p => p.classList.toggle("on", p === li));
+const here = panels.find(p => $("[aria-current]", p)) || panels[0];
+pick(here);
+$(".menu-button").addEventListener("click", () => {
+  pick(here);
   menu.showModal();
   document.documentElement.classList.add("held");
-  home = rest();
-  [spot.x, spot.y] = [spot.tx, spot.ty] = home;
-  move(); light(current, true);
-  // On touch screens nothing hovers, so the light passes over the list once.
-  if (!calm && !matchMedia("(hover: hover)").matches)
-    sweep = [...items.keys(), current].map((n, i) => setTimeout(() => light(n), 700 + i * 800));
 });
-menu.addEventListener("pointermove", e => { if (e.pointerType === "mouse") follow(e.clientX, e.clientY); });
-items.forEach((a, i) => {
-  a.addEventListener("pointerenter", () => { stopSweep(); light(i); });
-  a.addEventListener("focus", () => {
-    if (!a.matches(":focus-visible")) return;
-    stopSweep(); light(i); aim(home[0], home[1]);
-  });
+panels.forEach(li => {
+  li.addEventListener("pointerenter", () => pick(li));
+  li.addEventListener("focusin", () => { if ($("a", li).matches(":focus-visible")) pick(li); });
 });
-// A finger sliding over the titles lights each one; a tap opens it.
-$(".list", menu).addEventListener("touchmove", e => {
-  const t = e.touches[0], i = items.indexOf(document.elementFromPoint(t.clientX, t.clientY)?.closest(".list a"));
-  stopSweep();
-  if (i >= 0) light(i);
-}, { passive: true });
-addEventListener("resize", () => { if (menu.open) { home = rest(); aim(home[0], home[1]); } });
+menu.addEventListener("keydown", e => {
+  const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const on = panels.findIndex(p => p.classList.contains("on"));
+  const next = panels[(on + d + panels.length) % panels.length];
+  $("a", next).focus(); pick(next);
+});
 $(".close", menu).addEventListener("click", () => menu.close());
-menu.addEventListener("close", () => { stopSweep(); document.documentElement.classList.remove("held"); });
+menu.addEventListener("close", () => document.documentElement.classList.remove("held"));
 
 /* Full screen: any photograph on a play page. */
 const photos = $$(".frames img");

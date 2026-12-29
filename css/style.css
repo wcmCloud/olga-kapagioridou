@@ -95,31 +95,46 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .js .top nav{display:none}
 .held{overflow:hidden;scrollbar-gutter:stable}
 
-/* The menu: a dark stage and one follow spot */
+/* The menu: the photographs themselves. Six upright panels; the one pointed at opens like a curtain
+   until its whole picture shows. The photograph never changes size, only the opening does. */
 dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--dark);color:var(--dark-ink);color-scheme:dark}
 dialog .quiet{color:var(--dark-quiet)}
 dialog::backdrop{background:var(--dark)}
 dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--gutter)}
 dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
 #menu[open]{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden auto}
-#menu>:not(.stage){position:relative}
-.stage{position:fixed;left:0;top:0;width:calc(var(--r)*2);height:calc(var(--r)*2);transform:translate(calc(var(--mx) - var(--r)),calc(var(--my) - var(--r)));clip-path:circle(50%);overflow:hidden;pointer-events:none;transition:clip-path .8s cubic-bezier(.2,.7,.2,1)}
-@starting-style{#menu[open] .stage{clip-path:circle(0%)}}
-.stage span{position:absolute;inset:0;visibility:hidden}
-.stage .on{visibility:visible}
-.stage img{height:100%;object-fit:cover;object-position:var(--x,50%) var(--y,30%);transform-origin:var(--x,50%) var(--y,30%);transform:scale(var(--z,1))}
-/* Titles rest small in rows of fixed height; the lit one swells in place, so its neighbours never move */
-.list{align-self:center;padding:12px var(--gutter);display:grid;justify-items:start}
-.list li{animation:appear .6s calc(var(--i)*55ms) both}
-.list a{display:flex;align-items:center;height:clamp(40px,8.6dvh,76px);padding-right:24px;text-decoration:none;color:var(--dark-quiet)}
-.list .name{font-size:clamp(1.25rem,1.85vw,2.1rem);font-weight:380;line-height:1;white-space:nowrap;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,.75,.2,1),font-weight .55s cubic-bezier(.2,.75,.2,1),color .35s}
-.list a.on .name{color:var(--dark-ink);font-weight:600;transform:scale(1.75)}
-.list a>.quiet{position:fixed;right:var(--gutter);bottom:32px;font-size:.9375rem;opacity:0;transition:opacity .3s;color:var(--dark-ink);pointer-events:none}
-.list a.on>.quiet{opacity:1}
-.list [aria-current] .name::after{content:"";display:inline-block;width:.42em;height:.17em;margin-left:.28em;vertical-align:.24em;border-radius:50%;background:var(--blue)}
-.other{padding:14px var(--gutter) 22px;font-size:.9375rem}
+.panels{--h:min(58dvh,calc((90vw - 610px)/1.55));align-self:center;display:flex;gap:10px;padding:8px var(--gutter);animation:appear .45s both}
+.panels li{flex:1 1 0;transition:flex-grow .7s cubic-bezier(.3,.7,.1,1),flex-basis .7s cubic-bezier(.3,.7,.1,1)}
+.panels .on{flex:0 0 calc(var(--h)*1.55)}
+.panels a{display:block;text-decoration:none;color:var(--dark-quiet);outline-offset:3px}
+.panels .pane{display:block;height:var(--h)}
+.panels img{width:min(100%,calc(var(--h)*var(--a)));height:100%;margin:auto;object-fit:cover;object-position:var(--x,50%) 50%;opacity:.5;transition:opacity .45s}
+.panels .on img{opacity:1}
+.panels .name{display:block;width:6.6em;margin-top:14px;font-size:.9375rem;font-weight:500;line-height:1.3;transition:color .3s}
+.panels .on .name{color:var(--dark-ink)}
+.panels a>.quiet{display:block;margin-top:4px;font-size:.9375rem;line-height:1.3;white-space:nowrap;opacity:0;transition:opacity .15s}
+.panels .on a>.quiet{opacity:1;transition:opacity .4s .3s}
+.panels a{height:calc(var(--h) + 82px);overflow:hidden}
+.other{padding:10px var(--gutter) 22px;font-size:.9375rem}
 .other a{display:inline-flex;align-items:center;min-height:44px}
-
+.panels [aria-current] .name{color:var(--blue)}
+/* Touch screens and narrow windows: a plain list, each project with its whole picture */
+@media(max-width:1100px),(hover:none){
+  .panels{align-self:start;display:grid;gap:0;padding-top:4px;max-width:720px}
+  .panels li+li{border-top:1px solid #ffffff24}
+  .panels a{display:grid;grid-template-columns:clamp(84px,min(25vw,15dvh),168px) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:18px;height:auto;padding:8px 0}
+  .panels .pane{grid-row:1/-1;height:auto;aspect-ratio:3/2;background:none}
+  .panels img,.panels .on img{width:100%;height:100%;object-fit:contain;opacity:1}
+  .panels .name,.panels .on .name{grid-row:2;grid-column:2;width:auto;margin:0;font-size:1.125rem;color:var(--dark-ink)}
+  .panels [aria-current] .name{color:var(--blue)}
+  .panels a>.quiet{grid-row:3;grid-column:2;opacity:1;margin-top:2px;white-space:normal}
+}
+@media(max-width:1100px) and (max-height:600px),(hover:none) and (max-height:600px){
+  .panels .pane{height:54px;aspect-ratio:auto}
+  .panels a{padding:5px 0}
+}
+@media(min-width:600px) and (max-height:500px) and (hover:none){.panels{grid-template-columns:1fr 1fr;column-gap:32px;max-width:none}.panels li+li{border:0}.panels a{grid-template-columns:84px minmax(0,1fr)}}
+@keyframes appear{from{opacity:0}}
 /* The photo viewer */
 .enlarge{cursor:zoom-in}
 .viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -136,10 +151,6 @@ dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decora
 .print{justify-self:start;text-decoration:underline;text-decoration-thickness:1px}
 html:not(.js) .print{display:none}
 @media(max-width:760px){
-  .list{align-self:start;padding-top:14px;touch-action:none}
-  .list a{height:clamp(38px,7.4dvh,58px)}
-  .list .name{font-size:clamp(1.125rem,5.3vw,1.6rem)}
-  .list a.on .name{transform:scale(1.5)}
   .end a.next{grid-template-columns:minmax(0,1fr)}
   .disc img{clip-path:circle(40% at 50% 50%)}
 }
@@ -270,7 +281,6 @@ html:not(.js) .row,html:not(.js) .line{display:none}
   .scene .facts-list dt{font-size:.8125rem}
 }
 .end>.next{grid-column:1/-1}
-@media(max-width:350px){.list a>.quiet,.other{font-size:.8125rem}}
 @media(max-width:760px){.end{grid-template-columns:minmax(0,1fr)}}
 /* Home: project titles and lines, a step smaller than the names */
 .home .scene h2{font-size:2.75vw}
@@ -291,6 +301,6 @@ html:not(.js) .row,html:not(.js) .line{display:none}
 .viewer .shot{cursor:pointer;touch-action:pinch-zoom}
 .viewer .shot img{animation:appear .3s both;pointer-events:none}
 @keyframes appear{from{opacity:0}}
-@media(prefers-reduced-motion:reduce){.viewer .shot img{animation:none}}
+@media(prefers-reduced-motion:reduce){.viewer .shot img,.panels{animation:none}}
 .foot{grid-template-columns:1fr auto}
 @media(max-width:760px){.foot{grid-template-columns:1fr}}
