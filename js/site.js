@@ -64,34 +64,52 @@ if (act) {
   if (touch.matches) show(start); else if (location.hash === "#work" && !back) go(1); else read();
 }
 
-/* A play: the photograph changes in place while the facts stay put. */
+/* A play: the photographs change by themselves while the facts stay put. */
 const gallery = $(".gallery");
 let turn = () => {};
 if (gallery && $(".row", gallery)) {
-  const frames = $(".frames", gallery), all = $$(".photo", frames), thumbs = $$(".thumbs button", gallery), strip = $(".thumbs", gallery);
-  let at = 0;
+  const frames = $(".frames", gallery), all = $$(".photo", frames), marks = $$(".line i", gallery), pause = $(".pause", gallery), count = $(".row p", gallery);
+  let at = 0, auto = !calm, seen = true;
+  // It waits while the photographs are off screen, the tab is hidden, or the menu or full screen is open.
+  const state = () => {
+    gallery.classList.toggle("playing", auto);
+    gallery.classList.toggle("waiting", auto && (!seen || document.hidden || !!$("dialog[open]")));
+    pause.textContent = auto ? "Pause" : "Play";
+    count.setAttribute("aria-live", auto ? "off" : "polite");
+  };
   turn = i => {
     at = (i + all.length) % all.length;
     all.forEach((p, k) => p.classList.toggle("on", k === at));
-    thumbs.forEach((b, k) => k === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
-    $(".row p", gallery).textContent = `${at + 1} of ${all.length}`;
-    const b = thumbs[at];
-    strip.scrollTo({ left: b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: calm ? "instant" : "smooth" });
+    marks.forEach((m, k) => { m.classList.toggle("past", k < at); m.classList.toggle("now", k === at); });
+    count.textContent = `${at + 1} / ${all.length}`;
   };
-  thumbs.forEach((b, i) => b.addEventListener("click", () => turn(i)));
-  $(".next-photo", gallery).addEventListener("click", () => turn(at + 1));
+  // Moving by hand stops the automatic change; Play starts it again.
+  const byHand = i => { auto = false; state(); turn(i); };
+  $(".line", gallery).addEventListener("animationend", async () => {
+    const next = $("img", all[(at + 1) % all.length]), from = at;
+    next.loading = "eager";
+    await next.decode().catch(() => {});
+    if (auto && at === from) turn(at + 1);
+  });
+  pause.addEventListener("click", () => { auto = !auto; state(); });
+  $(".prev", gallery).addEventListener("click", () => byHand(at - 1));
+  $(".following", gallery).addEventListener("click", () => byHand(at + 1));
   addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
-    if (e.key === "ArrowRight") turn(at + 1);
-    if (e.key === "ArrowLeft") turn(at - 1);
+    if (e.key === "ArrowRight") byHand(at + 1);
+    if (e.key === "ArrowLeft") byHand(at - 1);
   });
   let from = null;
   frames.addEventListener("touchstart", e => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
   frames.addEventListener("touchmove", e => {
     if (!from || e.touches.length > 1) { from = null; return; }
     const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY;
-    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; turn(at + Math.sign(x)); }
+    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; byHand(at + Math.sign(x)); }
   }, { passive: true });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; state(); }, { threshold: .3 }).observe(frames);
+  document.addEventListener("visibilitychange", state);
+  new MutationObserver(state).observe(document.body, { subtree: true, attributeFilter: ["open"] });
+  turn(0); state();
 }
 
 /* The menu: a follow spot finds each photograph in the dark. */
@@ -147,50 +165,65 @@ addEventListener("resize", () => { if (menu.open) { home = rest(); aim(home[0], 
 $(".close", menu).addEventListener("click", () => menu.close());
 menu.addEventListener("close", () => { stopSweep(); document.documentElement.classList.remove("held"); });
 
-/* The viewer: any photograph on a project page, full screen. */
+/* Full screen: any photograph on a play page. */
 const photos = $$(".frames img");
 if (photos.length) {
   const viewer = document.createElement("dialog");
   viewer.className = "viewer";
   viewer.setAttribute("aria-label", "Photographs");
-  viewer.innerHTML = `<div class="bar"><p aria-live="polite"></p><button type="button" class="plain close">Close</button></div>
+  viewer.innerHTML = `<div class="bar top-bar"><button type="button" class="plain close">Close</button></div>
     <div class="shot"></div>
-    <div class="bar"><button type="button" class="plain prev">Previous</button><button type="button" class="plain following">Next</button></div>`;
+    <div class="bar bottom-bar"><button type="button" class="plain prev">Previous</button><p aria-live="polite"></p><button type="button" class="plain following">Next</button></div>`;
   document.body.append(viewer);
-  const shot = $(".shot", viewer);
-  let at = 0;
+  const shot = $(".shot", viewer), many = photos.length > 1;
+  let at = 0, opener = null;
   const show = i => {
     at = (i + photos.length) % photos.length;
     const img = photos[at].cloneNode();
-    for (const a of ["class", "tabindex", "role", "aria-label"]) img.removeAttribute(a);
-    img.loading = "eager"; img.removeAttribute("fetchpriority");
+    for (const a of ["class", "tabindex", "role", "aria-label", "fetchpriority"]) img.removeAttribute(a);
+    img.loading = "eager";
     if (img.srcset) img.sizes = "100vw";
     shot.replaceChildren(img);
-    $("p", viewer).textContent = `${at + 1} of ${photos.length}`;
+    $("p", viewer).textContent = `${at + 1} / ${photos.length}`;
+    if (many) for (const k of [1, -1]) photos[(at + k + photos.length) % photos.length].loading = "eager";
   };
-  const close = () => viewer.close();
+  if (!many) $$(".prev, .following", viewer).forEach(b => b.style.visibility = "hidden");
+  const open = (i, from) => { opener = from; show(i); viewer.showModal(); document.documentElement.classList.add("held"); };
   photos.forEach((p, i) => {
-    const open = () => { show(i); viewer.showModal(); document.documentElement.classList.add("held"); };
     p.classList.add("enlarge"); p.tabIndex = 0; p.setAttribute("role", "button");
-    p.setAttribute("aria-label", "Enlarge photograph: " + p.alt);
-    p.addEventListener("click", open);
-    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    p.setAttribute("aria-label", "Open full screen: " + p.alt);
+    p.addEventListener("click", () => open(i, null));
+    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i, null); } });
   });
-  $(".close", viewer).addEventListener("click", close);
+  $$(".wall button").forEach((b, i) => b.addEventListener("click", () => open(i, b)));
+  $(".close", viewer).addEventListener("click", () => viewer.close());
   $(".prev", viewer).addEventListener("click", () => show(at - 1));
   $(".following", viewer).addEventListener("click", () => show(at + 1));
-  shot.addEventListener("click", e => { if (e.target === shot) close(); });
-  viewer.addEventListener("close", () => { document.documentElement.classList.remove("held"); turn(at); photos[at].focus({ preventScroll: true }); });
-  viewer.addEventListener("keydown", e => {
-    if (e.key === "ArrowLeft") show(at - 1);
-    if (e.key === "ArrowRight") show(at + 1);
+  viewer.addEventListener("close", () => {
+    document.documentElement.classList.remove("held");
+    turn(at);
+    (opener || photos[at]).focus({ preventScroll: true });
   });
-  let down = null;
-  shot.addEventListener("touchstart", e => { down = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  viewer.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft" && many) show(at - 1);
+    if (e.key === "ArrowRight" && many) show(at + 1);
+  });
+  // Tap the right side for the next photograph, the left side for the one before; swipe sideways, or down to close.
+  let from = null, moved = false;
+  const tap = x => { if (many) show(at + (x > innerWidth * .4 ? 1 : -1)); };
+  shot.addEventListener("click", e => tap(e.clientX));
+  shot.addEventListener("touchstart", e => { moved = false; from = e.touches.length === 1 && (visualViewport?.scale ?? 1) < 1.05 ? e.touches[0] : null; }, { passive: true });
+  shot.addEventListener("touchmove", e => {
+    if (!from || e.touches.length > 1) { from = null; return; }
+    const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY;
+    if (Math.hypot(x, y) > 10) moved = true;
+    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; if (many) show(at + Math.sign(x)); }
+    else if (y < -90) { from = null; viewer.close(); }
+  }, { passive: true });
+  // Browsers can swallow the first tap after a flick, so a tap is read from the touch itself.
   shot.addEventListener("touchend", e => {
-    if (down === null) return;
-    const d = e.changedTouches[0].clientX - down;
-    if (Math.abs(d) > 45) show(at + (d < 0 ? 1 : -1));
+    if (from && !moved && e.cancelable) { e.preventDefault(); tap(from.clientX); }
+    from = null;
   });
 }
 
