@@ -3,57 +3,95 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, from = document) => from.querySelector(s);
 const $$ = (s, from = document) => [...from.querySelectorAll(s)];
 
-/* Scenes: the scroll position chooses one whole photograph with its words. */
+/* Home: one whole photograph with its words at a time. */
 const act = $(".scenes");
-let go = () => {};
 if (act) {
-  const set = $(".set", act), scenes = $$(".scene", act), n = scenes.length, home = document.body.classList.contains("home");
-  let at = 0;
-  const marks = document.createElement("div");
-  marks.className = "marks"; marks.setAttribute("role", "group"); marks.setAttribute("aria-label", "Go to photograph");
-  scenes.forEach((s, i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.setAttribute("aria-label", `${i + 1} of ${n}`);
-    b.addEventListener("click", () => go(i));
-    marks.append(b);
-    s.addEventListener("focusin", () => { if (i !== at) go(i); });
-  });
-  set.append(marks);
-  const source = i => $("img", scenes[i])?.getAttribute("src");
-  const step = () => (act.offsetHeight - set.offsetHeight) / n;
-  const light = i => {
-    scenes.forEach((s, k) => {
-      // The same photograph with new words stays lit while the words change.
-      s.classList.toggle("same", scenes[i] && scenes[at] && i !== at && (k === i || k === at) && source(i) === source(at));
-      s.classList.toggle("on", k === i);
-    });
-    [...marks.children].forEach((b, k) => k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
-    document.body.classList.toggle("up", home && i === n - 1);
-    document.body.classList.toggle("dark-end", i >= n);
+  const set = $(".set", act), scenes = $$(".scene", act), n = scenes.length, onward = $(".onward", act);
+  const touch = matchMedia("(hover: none) and (pointer: coarse)");
+  const names = scenes.map((s, i) => i === n - 1 ? "About" : $("h1,h2", s).textContent);
+  let at = -1;
+  const show = i => {
+    i = Math.max(0, Math.min(n - 1, i));
+    if (i === at) return;
     at = i;
+    scenes.forEach((s, k) => s.classList.toggle("on", k === i));
+    document.body.classList.toggle("up", i === n - 1);
+    onward.innerHTML = i === n - 1 ? "Back to the start" : `<span>Next:</span> ${names[i + 1]}`;
+    try { sessionStorage.setItem("scene", i); } catch {}
   };
-  const read = () => {
-    const y = -act.getBoundingClientRect().top / step();
-    // On project pages the last light goes out before the page moves on, so no photograph slides away.
-    const i = !home && y > n - .2 ? n : Math.max(0, Math.min(n - 1, Math.floor(y)));
-    if (i !== at) light(i);
+  const step = () => (act.offsetHeight - set.offsetHeight) / n;
+  const read = () => { if (!touch.matches) show(Math.floor(-act.getBoundingClientRect().top / step())); };
+  // On a computer the scroll position chooses the scene; on a touch screen nothing scrolls, so it is simply shown.
+  const go = i => {
+    if (!touch.matches) scrollTo({ top: i ? act.getBoundingClientRect().top + scrollY + (i + .3) * step() : 0, behavior: "instant" });
+    show(i);
   };
-  go = i => {
-    if (i < 0) return;
-    const y = act.getBoundingClientRect().top + scrollY;
-    scrollTo({ top: i >= n ? y + act.offsetHeight : i ? y + (i + .3) * step() : 0, behavior: "instant" });
-    read();
-  };
+  onward.hidden = false;
+  onward.addEventListener("click", () => go(at === n - 1 ? 0 : at + 1));
+  scenes.forEach((s, i) => s.addEventListener("focusin", () => { if (i !== at) go(i); }));
   addEventListener("scroll", read, { passive: true });
   addEventListener("resize", read);
   addEventListener("keydown", e => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]") || at >= n) return;
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
     const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]
-      ?? (e.key === " " && !e.target.closest("button,a,[role=button]") ? (e.shiftKey ? -1 : 1) : 0);
-    if (!d || at + d < 0 || (home && at + d >= n)) return;
+      ?? (e.key === " " && !e.target.closest("button,a") ? (e.shiftKey ? -1 : 1) : 0);
+    if (!d || at + d < 0 || at + d >= n) return;
     e.preventDefault(); go(at + d);
   });
-  light(0); read();
+  // One swipe, up or sideways, turns exactly one scene, however hard the flick.
+  let from = null;
+  set.addEventListener("touchstart", e => { from = touch.matches && e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  set.addEventListener("touchmove", e => {
+    if (!touch.matches || e.touches.length > 1) { from = null; return; }
+    if (e.cancelable) e.preventDefault();
+    if (!from) return;
+    const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY, d = Math.abs(x) > Math.abs(y) ? x : y;
+    if (Math.abs(d) > 28) { from = null; go(at + Math.sign(d)); }
+  }, { passive: false });
+  // A trackpad or mouse on a tablet: one push, one scene.
+  let quiet = 0;
+  set.addEventListener("wheel", e => {
+    if (!touch.matches) return;
+    e.preventDefault();
+    if (e.timeStamp - quiet > 160 && Math.abs(e.deltaY) > 4) go(at + Math.sign(e.deltaY));
+    quiet = e.timeStamp;
+  }, { passive: false });
+  // Coming back from a project returns to that project.
+  const back = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  let start = 0;
+  try { if (back) start = +sessionStorage.getItem("scene") || 0; } catch {}
+  if (!start && location.hash === "#work") start = 1;
+  if (touch.matches) show(start); else if (location.hash === "#work" && !back) go(1); else read();
+}
+
+/* A play: the photograph changes in place while the facts stay put. */
+const gallery = $(".gallery");
+let turn = () => {};
+if (gallery && $(".row", gallery)) {
+  const frames = $(".frames", gallery), all = $$(".photo", frames), thumbs = $$(".thumbs button", gallery), strip = $(".thumbs", gallery);
+  let at = 0;
+  turn = i => {
+    at = (i + all.length) % all.length;
+    all.forEach((p, k) => p.classList.toggle("on", k === at));
+    thumbs.forEach((b, k) => k === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    $(".row p", gallery).textContent = `${at + 1} of ${all.length}`;
+    const b = thumbs[at];
+    strip.scrollTo({ left: b.offsetLeft - strip.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: calm ? "instant" : "smooth" });
+  };
+  thumbs.forEach((b, i) => b.addEventListener("click", () => turn(i)));
+  $(".next-photo", gallery).addEventListener("click", () => turn(at + 1));
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
+    if (e.key === "ArrowRight") turn(at + 1);
+    if (e.key === "ArrowLeft") turn(at - 1);
+  });
+  let from = null;
+  frames.addEventListener("touchstart", e => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  frames.addEventListener("touchmove", e => {
+    if (!from || e.touches.length > 1) { from = null; return; }
+    const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY;
+    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; turn(at + Math.sign(x)); }
+  }, { passive: true });
 }
 
 /* The menu: a follow spot finds each photograph in the dark. */
@@ -110,7 +148,7 @@ $(".close", menu).addEventListener("click", () => menu.close());
 menu.addEventListener("close", () => { stopSweep(); document.documentElement.classList.remove("held"); });
 
 /* The viewer: any photograph on a project page, full screen. */
-const photos = document.body.classList.contains("home") ? [] : $$(".scene img").filter((p, i, all) => !i || p.getAttribute("src") !== all[i - 1].getAttribute("src"));
+const photos = $$(".frames img");
 if (photos.length) {
   const viewer = document.createElement("dialog");
   viewer.className = "viewer";
@@ -142,7 +180,7 @@ if (photos.length) {
   $(".prev", viewer).addEventListener("click", () => show(at - 1));
   $(".following", viewer).addEventListener("click", () => show(at + 1));
   shot.addEventListener("click", e => { if (e.target === shot) close(); });
-  viewer.addEventListener("close", () => { document.documentElement.classList.remove("held"); photos[at].focus({ preventScroll: true }); });
+  viewer.addEventListener("close", () => { document.documentElement.classList.remove("held"); turn(at); photos[at].focus({ preventScroll: true }); });
   viewer.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft") show(at - 1);
     if (e.key === "ArrowRight") show(at + 1);
