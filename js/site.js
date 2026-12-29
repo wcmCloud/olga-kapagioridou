@@ -113,13 +113,26 @@ if (gallery && $(".row", gallery)) {
 }
 
 /* The menu: a follow spot finds each photograph in the dark. */
-const menu = $("#menu"), stage = $(".stage", menu), items = $$(".list a", menu), shots = $$(".stage img", menu);
+const menu = $("#menu"), stage = $(".stage", menu), items = $$(".list a", menu), shots = $$(".stage span", menu);
 const opener = $(".menu-button");
 const spot = { x: 0, y: 0, tx: 0, ty: 0, frame: 0 };
 let sweep = [];
-const light = i => {
+let lit = -1, layer = 0;
+const light = (i, still = false) => {
+  if (i === lit && !still) return;
+  const before = lit;
+  lit = i;
   items.forEach((a, n) => a.classList.toggle("on", n === i));
-  shots.forEach((s, n) => s.classList.toggle("on", n === i));
+  const shot = shots[i];
+  shot.classList.add("on"); shot.style.zIndex = ++layer;
+  const settle = () => { if (lit === i) shots.forEach((s, n) => s.classList.toggle("on", n === i)); };
+  if (still || calm || before < 0 || !shot.animate) return settle();
+  // The light opens onto the next photograph from the side of its title, while the last one dims beneath it.
+  const row = items[i].getBoundingClientRect(), disc = stage.getBoundingClientRect(), below = disc.top > row.bottom;
+  const at = below ? "50% 0%" : `0% ${Math.max(0, Math.min(100, (row.top + row.height / 2 - disc.top) / disc.height * 100))}%`;
+  const time = { duration: 850, easing: "cubic-bezier(.3,.6,.15,1)" };
+  shots[before].animate([{ opacity: 1 }, { opacity: .25 }], time);
+  shot.animate([{ clipPath: `circle(0% at ${at})`, opacity: .4 }, { clipPath: `circle(145% at ${at})`, opacity: 1 }], time).finished.then(settle, () => {});
 };
 const move = () => {
   const k = calm ? 1 : .14;
@@ -132,7 +145,7 @@ const aim = (x, y) => { spot.tx = x; spot.ty = y; if (!spot.frame) spot.frame = 
 let home = [0, 0, 0];
 const rest = () => {
   const list = $(".list", menu).getBoundingClientRect(), floor = $(".other", menu).getBoundingClientRect().top;
-  if (innerWidth > 760) return [innerWidth * .775, 58 + (floor - 58) / 2, Math.min(innerWidth * .2, (floor - 58) / 2 - 6)];
+  if (innerWidth > 760) return [innerWidth * .71, 58 + (floor - 58) / 2, Math.min(innerWidth * .225, (floor - 58) / 2 - 6)];
   const r = Math.max(60, Math.min(innerWidth * .42, (floor - list.bottom) / 2 - 6));
   return [innerWidth * .5, floor - r - 6, r];
 };
@@ -148,10 +161,10 @@ opener.addEventListener("click", () => {
   document.documentElement.classList.add("held");
   home = rest();
   [spot.x, spot.y] = [spot.tx, spot.ty] = home;
-  move(); light(current);
+  move(); light(current, true);
   // On touch screens nothing hovers, so the light passes over the list once.
   if (!calm && !matchMedia("(hover: hover)").matches)
-    sweep = [...items.keys(), current].map((n, i) => setTimeout(() => light(n), 500 + i * 700));
+    sweep = [...items.keys(), current].map((n, i) => setTimeout(() => light(n), 700 + i * 800));
 });
 menu.addEventListener("pointermove", e => { if (e.pointerType === "mouse") follow(e.clientX, e.clientY); });
 items.forEach((a, i) => {
@@ -161,6 +174,12 @@ items.forEach((a, i) => {
     stopSweep(); light(i); aim(home[0], home[1]);
   });
 });
+// A finger sliding over the titles lights each one; a tap opens it.
+$(".list", menu).addEventListener("touchmove", e => {
+  const t = e.touches[0], i = items.indexOf(document.elementFromPoint(t.clientX, t.clientY)?.closest(".list a"));
+  stopSweep();
+  if (i >= 0) light(i);
+}, { passive: true });
 addEventListener("resize", () => { if (menu.open) { home = rest(); aim(home[0], home[1]); } });
 $(".close", menu).addEventListener("click", () => menu.close());
 menu.addEventListener("close", () => { stopSweep(); document.documentElement.classList.remove("held"); });

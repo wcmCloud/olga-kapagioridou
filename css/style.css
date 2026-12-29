@@ -105,16 +105,19 @@ dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decora
 #menu>:not(.stage){position:relative}
 .stage{position:fixed;left:0;top:0;width:calc(var(--r)*2);height:calc(var(--r)*2);transform:translate(calc(var(--mx) - var(--r)),calc(var(--my) - var(--r)));clip-path:circle(50%);overflow:hidden;pointer-events:none;transition:clip-path .8s cubic-bezier(.2,.7,.2,1)}
 @starting-style{#menu[open] .stage{clip-path:circle(0%)}}
-.stage img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:var(--x,50%) var(--y,30%);transform-origin:var(--x,50%) var(--y,30%);transform:scale(var(--z,1));opacity:0;transition:opacity .45s}
-.stage img.on{opacity:1}
-.list{align-self:center;padding:12px var(--gutter);display:grid}
-.list a{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .9em;width:fit-content;padding:.07em 0;text-decoration:none;color:var(--dark-quiet)}
-.list .name{font-weight:600;font-size:min(6vw,9.4dvh);line-height:1.16;letter-spacing:-.025em;transition:color .3s}
-.list a>.quiet{position:fixed;right:var(--gutter);bottom:32px;opacity:0;transition:opacity .3s;color:var(--dark-ink);pointer-events:none}
-.list a.on .name{color:var(--dark-ink)}
+.stage span{position:absolute;inset:0;visibility:hidden}
+.stage .on{visibility:visible}
+.stage img{height:100%;object-fit:cover;object-position:var(--x,50%) var(--y,30%);transform-origin:var(--x,50%) var(--y,30%);transform:scale(var(--z,1))}
+/* Titles rest small in rows of fixed height; the lit one swells in place, so its neighbours never move */
+.list{align-self:center;padding:12px var(--gutter);display:grid;justify-items:start}
+.list li{animation:appear .6s calc(var(--i)*55ms) both}
+.list a{display:flex;align-items:center;height:clamp(40px,8.6dvh,76px);padding-right:24px;text-decoration:none;color:var(--dark-quiet)}
+.list .name{font-size:clamp(1.25rem,1.85vw,2.1rem);font-weight:380;line-height:1;white-space:nowrap;transform-origin:0 50%;transition:transform .55s cubic-bezier(.2,.75,.2,1),font-weight .55s cubic-bezier(.2,.75,.2,1),color .35s}
+.list a.on .name{color:var(--dark-ink);font-weight:600;transform:scale(1.75)}
+.list a>.quiet{position:fixed;right:var(--gutter);bottom:32px;font-size:.9375rem;opacity:0;transition:opacity .3s;color:var(--dark-ink);pointer-events:none}
 .list a.on>.quiet{opacity:1}
 .list [aria-current] .name::after{content:"";display:inline-block;width:.42em;height:.17em;margin-left:.28em;vertical-align:.24em;border-radius:50%;background:var(--blue)}
-.other{padding:14px var(--gutter) 22px}
+.other{padding:14px var(--gutter) 22px;font-size:.9375rem}
 .other a{display:inline-flex;align-items:center;min-height:44px}
 
 /* The photo viewer */
@@ -133,10 +136,10 @@ dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decora
 .print{justify-self:start;text-decoration:underline;text-decoration-thickness:1px}
 html:not(.js) .print{display:none}
 @media(max-width:760px){
-  .list{align-self:start;padding-top:20px}
-  .list a{padding:.28em 0}
-  .list a>.quiet,.other{font-size:.9375rem}
-  .list .name{font-size:min(9.4vw,6.4dvh)}
+  .list{align-self:start;padding-top:14px;touch-action:none}
+  .list a{height:clamp(38px,7.4dvh,58px)}
+  .list .name{font-size:clamp(1.125rem,5.3vw,1.6rem)}
+  .list a.on .name{transform:scale(1.5)}
   .end a.next{grid-template-columns:minmax(0,1fr)}
   .disc img{clip-path:circle(40% at 50% 50%)}
 }
@@ -267,6 +270,7 @@ html:not(.js) .row,html:not(.js) .line{display:none}
   .scene .facts-list dt{font-size:.8125rem}
 }
 .end>.next{grid-column:1/-1}
+@media(max-width:350px){.list a>.quiet,.other{font-size:.8125rem}}
 @media(max-width:760px){.end{grid-template-columns:minmax(0,1fr)}}
 /* Home: project titles and lines, a step smaller than the names */
 .home .scene h2{font-size:2.75vw}
