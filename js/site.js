@@ -3,20 +3,58 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, from = document) => from.querySelector(s);
 const $$ = (s, from = document) => [...from.querySelectorAll(s)];
 
-/* The header steps aside on the way down and comes back on the way up. */
-const top_ = $(".top");
-let last = scrollY;
-const header = () => {
-  const y = Math.max(0, scrollY);
-  top_.classList.toggle("solid", y > 60);
-  if (Math.abs(y - last) > 6 || y < 60) {
-    top_.classList.toggle("away", y > last && y > 160);
-    last = y;
-  }
-};
-addEventListener("scroll", header, { passive: true });
-top_.addEventListener("focusin", () => top_.classList.remove("away"));
-header();
+/* Scenes: the scroll position chooses one whole photograph with its words. */
+const act = $(".scenes");
+let go = () => {};
+if (act) {
+  const set = $(".set", act), scenes = $$(".scene", act), n = scenes.length, home = document.body.classList.contains("home");
+  let at = 0;
+  const marks = document.createElement("div");
+  marks.className = "marks"; marks.setAttribute("role", "group"); marks.setAttribute("aria-label", "Go to photograph");
+  scenes.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", `${i + 1} of ${n}`);
+    b.addEventListener("click", () => go(i));
+    marks.append(b);
+    s.addEventListener("focusin", () => { if (i !== at) go(i); });
+  });
+  set.append(marks);
+  const source = i => $("img", scenes[i])?.getAttribute("src");
+  const step = () => (act.offsetHeight - set.offsetHeight) / n;
+  const light = i => {
+    scenes.forEach((s, k) => {
+      // The same photograph with new words stays lit while the words change.
+      s.classList.toggle("same", scenes[i] && scenes[at] && i !== at && (k === i || k === at) && source(i) === source(at));
+      s.classList.toggle("on", k === i);
+    });
+    [...marks.children].forEach((b, k) => k === i ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    document.body.classList.toggle("up", home && i === n - 1);
+    document.body.classList.toggle("dark-end", i >= n);
+    at = i;
+  };
+  const read = () => {
+    const y = -act.getBoundingClientRect().top / step();
+    // On project pages the last light goes out before the page moves on, so no photograph slides away.
+    const i = !home && y > n - .2 ? n : Math.max(0, Math.min(n - 1, Math.floor(y)));
+    if (i !== at) light(i);
+  };
+  go = i => {
+    if (i < 0) return;
+    const y = act.getBoundingClientRect().top + scrollY;
+    scrollTo({ top: i >= n ? y + act.offsetHeight : i ? y + (i + .3) * step() : 0, behavior: "instant" });
+    read();
+  };
+  addEventListener("scroll", read, { passive: true });
+  addEventListener("resize", read);
+  addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]") || at >= n) return;
+    const d = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key]
+      ?? (e.key === " " && !e.target.closest("button,a,[role=button]") ? (e.shiftKey ? -1 : 1) : 0);
+    if (!d || at + d < 0 || (home && at + d >= n)) return;
+    e.preventDefault(); go(at + d);
+  });
+  light(0); read();
+}
 
 /* The menu: a follow spot finds each photograph in the dark. */
 const menu = $("#menu"), stage = $(".stage", menu), items = $$(".list a", menu), shots = $$(".stage img", menu);
@@ -30,9 +68,7 @@ const light = i => {
 const move = () => {
   const k = calm ? 1 : .14;
   spot.x += (spot.tx - spot.x) * k; spot.y += (spot.ty - spot.y) * k;
-  const [x, y, r] = home;
-  for (const [k, v] of [["--mx", spot.x + "px"], ["--my", spot.y + "px"], ["--r", r + "px"],
-    ["--dx", Math.max(-1, Math.min(1, (spot.x - x) / r))], ["--dy", Math.max(-1, Math.min(1, (spot.y - y) / r))]]) stage.style.setProperty(k, v);
+  for (const [k, v] of [["--mx", spot.x + "px"], ["--my", spot.y + "px"], ["--r", home[2] + "px"]]) stage.style.setProperty(k, v);
   spot.frame = Math.abs(spot.tx - spot.x) + Math.abs(spot.ty - spot.y) > .5 ? requestAnimationFrame(move) : 0;
 };
 const aim = (x, y) => { spot.tx = x; spot.ty = y; if (!spot.frame) spot.frame = requestAnimationFrame(move); };
@@ -74,7 +110,7 @@ $(".close", menu).addEventListener("click", () => menu.close());
 menu.addEventListener("close", () => { stopSweep(); document.documentElement.classList.remove("held"); });
 
 /* The viewer: any photograph on a project page, full screen. */
-const photos = $$(".hero img, .photos img");
+const photos = document.body.classList.contains("home") ? [] : $$(".scene img").filter((p, i, all) => !i || p.getAttribute("src") !== all[i - 1].getAttribute("src"));
 if (photos.length) {
   const viewer = document.createElement("dialog");
   viewer.className = "viewer";
@@ -88,45 +124,25 @@ if (photos.length) {
   const show = i => {
     at = (i + photos.length) % photos.length;
     const img = photos[at].cloneNode();
+    for (const a of ["class", "tabindex", "role", "aria-label"]) img.removeAttribute(a);
     img.loading = "eager"; img.removeAttribute("fetchpriority");
     if (img.srcset) img.sizes = "100vw";
     shot.replaceChildren(img);
     $("p", viewer).textContent = `${at + 1} of ${photos.length}`;
   };
-  // Grows the photograph out of its place on the page, and back again.
-  const morph = (from, change, to) => {
-    if (calm || !document.startViewTransition) return change();
-    $$(".hero img").forEach(h => h.style.viewTransitionName = "none");
-    from().style.viewTransitionName = "photo";
-    const t = document.startViewTransition(() => {
-      from().style.viewTransitionName = "none";
-      change();
-      to().style.viewTransitionName = "photo";
-    });
-    t.finished.finally(() => {
-      photos.forEach(p => p.style.viewTransitionName = "");
-      const s = $("img", shot); if (s) s.style.viewTransitionName = "";
-    });
-  };
-  const inside = () => $("img", shot);
-  const close = () => {
-    const page = photos[at];
-    page.scrollIntoView({ block: "center", behavior: "instant" });
-    morph(inside, () => viewer.close(), () => page);
-  };
+  const close = () => viewer.close();
   photos.forEach((p, i) => {
-    const b = document.createElement("button");
-    b.type = "button"; b.className = "enlarge";
-    b.setAttribute("aria-label", "Enlarge photograph: " + p.alt);
-    b.addEventListener("click", () => morph(() => p, () => { show(i); viewer.showModal(); document.documentElement.classList.add("held"); }, inside));
-    p.after(b);
+    const open = () => { show(i); viewer.showModal(); document.documentElement.classList.add("held"); };
+    p.classList.add("enlarge"); p.tabIndex = 0; p.setAttribute("role", "button");
+    p.setAttribute("aria-label", "Enlarge photograph: " + p.alt);
+    p.addEventListener("click", open);
+    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   });
   $(".close", viewer).addEventListener("click", close);
   $(".prev", viewer).addEventListener("click", () => show(at - 1));
   $(".following", viewer).addEventListener("click", () => show(at + 1));
   shot.addEventListener("click", e => { if (e.target === shot) close(); });
-  viewer.addEventListener("cancel", e => { e.preventDefault(); close(); });
-  viewer.addEventListener("close", () => { document.documentElement.classList.remove("held"); $$(".enlarge")[at].focus({ preventScroll: true }); });
+  viewer.addEventListener("close", () => { document.documentElement.classList.remove("held"); photos[at].focus({ preventScroll: true }); });
   viewer.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft") show(at - 1);
     if (e.key === "ArrowRight") show(at + 1);
@@ -140,13 +156,6 @@ if (photos.length) {
   });
 }
 
-/* A project's photograph travels with you to its page. */
-const reset = () => $$("[data-to] img, .hero img").forEach(i => i.style.viewTransitionName = "");
-$$("[data-to]").forEach(a => a.addEventListener("click", e => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey || calm) return;
-  $$(".hero img").forEach(h => h.style.viewTransitionName = "none");
-  $("img", a).style.viewTransitionName = "show";
-}));
-addEventListener("pageshow", e => { if (e.persisted) { reset(); if (menu.open) menu.close(); } });
+addEventListener("pageshow", e => { if (e.persisted && menu.open) menu.close(); });
 
 $(".print")?.addEventListener("click", () => print());

@@ -9,7 +9,6 @@
   <meta name="theme-color" content="#010104">
   <link rel="stylesheet" href="css/style.css">
   <script>document.documentElement.classList.add("js")</script>
-  <script src="js/parallax.js" defer></script>
   <script src="js/site.js" defer></script>
 </head>
 <body>
@@ -44,38 +43,53 @@
   </dialog>
 
   <main id="main">
-    <div class="hero frame first" style="--x:92%">
-      <img src="images/the-reporter-1600.webp" srcset="images/the-reporter-800.webp 800w, images/the-reporter-1600.webp 1600w, images/the-reporter-1918.webp 1918w" sizes="100vw" width="1600" height="899" alt="A figure in a long dark red coat walks past an overgrown, ruined stone house under heavy cloud" fetchpriority="high">
-    </div>
-    <header class="title">
-      <h1>The Reporter</h1>
-      <p class="lead">Short film</p>
-    </header>
-
-    <section class="words">
-      <div>
-        <p class="lead">A short film made by Olga Kapagioridou and Katerina Fakhoury.</p>
-        <p>After moving to London in 2025, they began to explore on screen the acting technique they had worked with on stage. This is their first short film since the move.</p>
+    <section class="scenes" style="--n:10" aria-label="Photographs and credits">
+      <div class="set">
+        <article class="scene on">
+          <div class="photo"><img src="images/the-reporter-1600.webp" srcset="images/the-reporter-800.webp 800w, images/the-reporter-1600.webp 1600w, images/the-reporter-1918.webp 1918w" sizes="(max-width:760px) 92vw, 72vw" width="1600" height="899" alt="A figure in a long dark red coat walks past an overgrown, ruined stone house under heavy cloud" fetchpriority="high"></div>
+          <div class="text">
+            <h1>The Reporter</h1>
+            <p class="lead">Short film</p>
+          </div>
+        </article>
+        <article class="scene">
+          <div class="photo"><img src="images/reporter-forest-1600.webp" srcset="images/reporter-forest-800.webp 800w, images/reporter-forest-1600.webp 1600w, images/reporter-forest-1815.webp 1815w" sizes="(max-width:760px) 92vw, 72vw" width="1600" height="895" alt="A small dark figure on a path beneath yellowing trees" loading="lazy"></div>
+          <div class="text">
+            <p class="lead">A short film made by Olga Kapagioridou and Katerina Fakhoury.</p>
+          </div>
+        </article>
+        <article class="scene">
+          <div class="photo"><img src="images/reporter-stairs-1600.webp" srcset="images/reporter-stairs-800.webp 800w, images/reporter-stairs-1600.webp 1600w, images/reporter-stairs-1918.webp 1918w" sizes="(max-width:760px) 92vw, 72vw" width="1600" height="899" alt="A woman in dark glasses and a red coat comes down wooden steps" loading="lazy"></div>
+          <div class="text">
+            <p>After moving to London in 2025, they began to explore on screen the acting technique they had worked with on stage. This is their first short film since the move.</p>
+          </div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-room-1600.webp" srcset="images/reporter-room-800.webp 800w, images/reporter-room-1600.webp 1600w, images/reporter-room-1918.webp 1918w" sizes="100vw" width="1600" height="899" alt="A figure stands in a dim, abandoned room hung with rope" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-wall-1600.webp" srcset="images/reporter-wall-800.webp 800w, images/reporter-wall-1600.webp 1600w, images/reporter-wall-1918.webp 1918w" sizes="100vw" width="1600" height="899" alt="A wall covered in torn newspaper cuttings" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-dark-1600.webp" srcset="images/reporter-dark-800.webp 800w, images/reporter-dark-1600.webp 1600w, images/reporter-dark-1918.webp 1918w" sizes="100vw" width="1600" height="899" alt="A woman in dark glasses, barely lit against a stone wall" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-portrait-1600.webp" srcset="images/reporter-portrait-800.webp 800w, images/reporter-portrait-1600.webp 1600w, images/reporter-portrait-1915.webp 1915w" sizes="100vw" width="1600" height="900" alt="A woman in a patterned shirt faces the camera in front of twisted tree roots" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-shore-1600.webp" srcset="images/reporter-shore-800.webp 800w, images/reporter-shore-1600.webp 1600w, images/reporter-shore-1918.webp 1918w" sizes="100vw" width="1600" height="899" alt="A woman in a long patterned coat stands alone on a pale river beach" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-leaves-1600.webp" srcset="images/reporter-leaves-800.webp 800w, images/reporter-leaves-1600.webp 1600w, images/reporter-leaves-1810.webp 1810w" sizes="100vw" width="1600" height="902" alt="Fallen red leaves among green undergrowth, boots at the edge of the frame" loading="lazy"></div>
+        </article>
+        <article class="scene plain-photo">
+          <div class="photo"><img src="images/reporter-river-1600.webp" srcset="images/reporter-river-800.webp 800w, images/reporter-river-1600.webp 1600w, images/reporter-river-1918.webp 1918w" sizes="100vw" width="1600" height="898" alt="A woman sits on the sand, looking out over a green river" loading="lazy"></div>
+        </article>
       </div>
-      <dl>
-        <div><dt>Made by</dt><dd>Olga Kapagioridou<br>Katerina Fakhoury</dd></div>
-      </dl>
-    </section>
-
-    <section class="photos" aria-label="Photographs">
-      <figure class="wide"><div class="frame"><img src="images/reporter-forest-1600.webp" srcset="images/reporter-forest-800.webp 800w, images/reporter-forest-1600.webp 1600w, images/reporter-forest-1815.webp 1815w" sizes="90vw" width="1600" height="895" alt="A small dark figure on a path beneath yellowing trees" loading="lazy"></div></figure>
-      <figure><img src="images/reporter-stairs-1600.webp" srcset="images/reporter-stairs-800.webp 800w, images/reporter-stairs-1600.webp 1600w, images/reporter-stairs-1918.webp 1918w" sizes="45vw" width="1600" height="899" alt="A woman in dark glasses and a red coat comes down wooden steps" loading="lazy"></figure>
-      <figure><img src="images/reporter-room-1600.webp" srcset="images/reporter-room-800.webp 800w, images/reporter-room-1600.webp 1600w, images/reporter-room-1918.webp 1918w" sizes="45vw" width="1600" height="899" alt="A figure stands in a dim, abandoned room hung with rope" loading="lazy"></figure>
-      <figure class="wide"><div class="frame"><img src="images/reporter-wall-1600.webp" srcset="images/reporter-wall-800.webp 800w, images/reporter-wall-1600.webp 1600w, images/reporter-wall-1918.webp 1918w" sizes="90vw" width="1600" height="899" alt="A wall covered in torn newspaper cuttings" loading="lazy"></div></figure>
-      <figure><img src="images/reporter-dark-1600.webp" srcset="images/reporter-dark-800.webp 800w, images/reporter-dark-1600.webp 1600w, images/reporter-dark-1918.webp 1918w" sizes="45vw" width="1600" height="899" alt="A woman in dark glasses, barely lit against a stone wall" loading="lazy"></figure>
-      <figure><img src="images/reporter-portrait-1600.webp" srcset="images/reporter-portrait-800.webp 800w, images/reporter-portrait-1600.webp 1600w, images/reporter-portrait-1915.webp 1915w" sizes="45vw" width="1600" height="900" alt="A woman in a patterned shirt faces the camera in front of twisted tree roots" loading="lazy"></figure>
-      <figure class="wide"><div class="frame"><img src="images/reporter-shore-1600.webp" srcset="images/reporter-shore-800.webp 800w, images/reporter-shore-1600.webp 1600w, images/reporter-shore-1918.webp 1918w" sizes="90vw" width="1600" height="899" alt="A woman in a long patterned coat stands alone on a pale river beach" loading="lazy"></div></figure>
-      <figure><img src="images/reporter-leaves-1600.webp" srcset="images/reporter-leaves-800.webp 800w, images/reporter-leaves-1600.webp 1600w, images/reporter-leaves-1810.webp 1810w" sizes="45vw" width="1600" height="902" alt="Fallen red leaves among green undergrowth, boots at the edge of the frame" loading="lazy"></figure>
-      <figure><img src="images/reporter-river-1600.webp" srcset="images/reporter-river-800.webp 800w, images/reporter-river-1600.webp 1600w, images/reporter-river-1918.webp 1918w" sizes="45vw" width="1600" height="898" alt="A woman sits on the sand, looking out over a green river" loading="lazy"></figure>
     </section>
 
     <section class="end">
-      <a class="next" href="a-life-journey.html" data-to>
+      <a class="next" href="a-life-journey.html">
         <span><span class="quiet">Next</span><strong>A Life Journey</strong></span>
         <span class="disc"><img src="images/life-journey-1328.webp" width="1328" height="867" alt="" loading="lazy"></span>
       </a>
