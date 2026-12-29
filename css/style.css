@@ -103,6 +103,7 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .cv li{display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:4px 20px;padding:14px 0;border-top:1px solid #0c0e1833}
 .cv li:last-child{border-bottom:1px solid #0c0e1833}
 .cv strong{font-weight:600}
+.cv small{display:block;margin-top:10px;font:400 1.0625rem/1.5 Commissioner,sans-serif;letter-spacing:0;color:var(--pale-quiet)}
 /* Parallax: each photo drifts inside its own frame, and pairs of photos pass at different speeds.
    js/parallax.js sets --p for browsers without scroll timelines. */
 .frame{overflow:clip}
