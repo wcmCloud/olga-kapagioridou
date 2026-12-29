@@ -104,6 +104,16 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .cv li:last-child{border-bottom:1px solid #0c0e1833}
 .cv strong{font-weight:600}
 .cv small{display:block;margin-top:10px;font:400 1.0625rem/1.5 Commissioner,sans-serif;letter-spacing:0;color:var(--pale-quiet)}
+/* Keeps the menu readable over a bright sky */
+.hero.first::after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(rgb(0 0 4/.72),transparent);pointer-events:none}
+.end .next{grid-column:1/-1}
+/* Works with only small photographs */
+.modest{padding:104px var(--gutter) 0}
+.modest .frame{width:min(100%,1100px)}
+.modest.tall .frame{width:min(100%,520px)}
+.hero.modest img{height:auto;aspect-ratio:auto}
+.photos.small{max-width:calc(1000px + var(--gutter)*2)}
+.photos.small figure{align-self:center}
 /* Parallax: each photo drifts inside its own frame, and pairs of photos pass at different speeds.
    js/parallax.js sets --p for browsers without scroll timelines. */
 .frame{overflow:clip}
@@ -129,6 +139,9 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 @keyframes lift{from{transform:translateY(28px)}to{transform:translateY(-10px)}}
 @media(max-width:760px){
   .person{padding-top:28px}
+  .hero.first img{object-position:var(--x,58%) 50%}
+  .modest{padding-top:12px}
+  .hero.first::after{display:none}
   .person,.cv section{grid-template-columns:minmax(0,1fr)}
   .cv li{grid-template-columns:minmax(0,1fr)}
 }
