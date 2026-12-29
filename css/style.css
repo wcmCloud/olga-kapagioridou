@@ -87,10 +87,15 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .lit .top,.up .top{background:var(--pale);color:var(--pale-ink)}
 .plain{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;min-height:44px;cursor:pointer;text-underline-offset:.28em}
 .plain:hover{text-decoration:underline;text-decoration-thickness:1px}
-.menu-button{display:none;align-items:center;gap:.6em}
-.menu-button::before{content:"";width:1.1em;height:.44em;border-radius:50%;background:var(--blue);transition:height .3s cubic-bezier(.2,.7,.2,1)}
-.lit .menu-button::before,.up .menu-button::before{background:#4a52c4}
-.menu-button:hover::before,.menu-button:focus-visible::before{height:1.1em}
+/* A solid block, light on the dark pages and dark on the pale ones; Close sits in exactly the same place */
+.menu-button{display:none}
+.menu-button,#menu .close{align-items:center;justify-content:center;min-width:92px;min-height:44px;padding:0 20px;border-radius:4px;background:var(--dark-ink);color:var(--dark);font-size:1.0625rem;font-weight:600;transition:background-color .2s,color .7s}
+.lit .menu-button,.up .menu-button{background:var(--pale-ink);color:var(--pale)}
+.menu-button:hover,#menu .close:hover{background:var(--blue);text-decoration:none}
+.lit .menu-button:hover,.up .menu-button:hover{background:#4a52c4}
+.top .here::before{display:none}
+#menu{outline:0}
+#menu.back .panels{animation:none}
 .js .menu-button{display:inline-flex}
 .js .top nav{display:none}
 .held{overflow:hidden;scrollbar-gutter:stable}

@@ -117,11 +117,18 @@ const menu = $("#menu"), panels = $$(".panels li", menu);
 const pick = li => panels.forEach(p => p.classList.toggle("on", p === li));
 const here = panels.find(p => $("[aria-current]", p)) || panels[0];
 pick(here);
-$(".menu-button").addEventListener("click", () => {
-  pick(here);
-  menu.showModal();
+const openMenu = (li, back) => {
+  pick(li);
+  menu.classList.toggle("back", back);
+  if (!menu.open) menu.showModal();
   document.documentElement.classList.add("held");
-});
+};
+$(".menu-button").addEventListener("click", () => openMenu(here, false));
+// A page left through its menu is marked in the browser's history, so going back to it finds the menu open again.
+const mark = to => { try { history.replaceState({ ...history.state, menu: to }, ""); } catch {} };
+$$("a", menu).forEach(a => a.addEventListener("click", e => {
+  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) mark(panels.indexOf(a.closest("li")));
+}));
 panels.forEach(li => {
   li.addEventListener("pointerenter", () => pick(li));
   li.addEventListener("focusin", () => { if ($("a", li).matches(":focus-visible")) pick(li); });
@@ -135,7 +142,13 @@ menu.addEventListener("keydown", e => {
   $("a", next).focus(); pick(next);
 });
 $(".close", menu).addEventListener("click", () => menu.close());
-menu.addEventListener("close", () => document.documentElement.classList.remove("held"));
+menu.addEventListener("close", () => { document.documentElement.classList.remove("held"); mark(null); });
+addEventListener("pageshow", e => {
+  const from = history.state?.menu;
+  const back = e.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  if (back && from != null) { openMenu(panels[from] || here, true); menu.tabIndex = -1; menu.focus(); }
+  else if (menu.open) menu.close();
+});
 
 /* Full screen: any photograph on a play page. */
 const photos = $$(".frames img");
@@ -198,7 +211,5 @@ if (photos.length) {
     from = null;
   });
 }
-
-addEventListener("pageshow", e => { if (e.persisted && menu.open) menu.close(); });
 
 $(".print")?.addEventListener("click", () => print());
