@@ -131,11 +131,16 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
   @supports(animation-timeline:view()){
     .frame img,.photos figure:not([class]) img,.work .text>*{animation-duration:auto;animation-delay:0s;animation-play-state:running;animation-timeline:--frame}
     .frame.first img{animation-range:exit}
+    /* the lights come up on each photograph as it arrives */
+    .frame:not(.first) img{animation-name:drift,light;animation-range:cover,entry 0% entry 75%}
+    .photos figure:not([class]) img,.photos .bleed .frame img{animation-name:pass,light;animation-range:cover,entry 0% entry 75%}
+    .photos figure:not([class]) + figure:not([class]) img{animation-direction:reverse,normal}
   }
 }
-@keyframes drift{from{transform:translateY(-7%) scale(1.15)}to{transform:translateY(7%) scale(1.15)}}
-@keyframes sink{to{transform:translateY(32%)}}
-@keyframes pass{from{transform:translateY(-2vw)}to{transform:translateY(2vw)}}
+@keyframes drift{from{transform:translateY(-10%) scale(1.21)}to{transform:translateY(10%) scale(1.21)}}
+@keyframes sink{to{transform:translateY(44%);filter:brightness(.2)}}
+@keyframes light{from{filter:brightness(.15)}to{filter:brightness(1)}}
+@keyframes pass{from{transform:translateY(-3.6vw)}to{transform:translateY(3.6vw)}}
 @keyframes lift{from{transform:translateY(28px)}to{transform:translateY(-10px)}}
 @media(max-width:760px){
   .person{padding-top:28px}
@@ -144,6 +149,85 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
   .hero.first::after{display:none}
   .person,.cv section{grid-template-columns:minmax(0,1fr)}
   .cv li{grid-template-columns:minmax(0,1fr)}
+}
+
+.photos{row-gap:max(var(--gap),5.6vw)}
+
+/* Header: steps aside while reading, returns on the way back up */
+.top{position:fixed;transition:transform .35s cubic-bezier(.2,.7,.2,1),background-color .25s}
+.top.solid{background:var(--dark)}
+.lit .top.solid{background:var(--pale)}
+.top.away{transform:translateY(-101%)}
+.plain{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;min-height:44px;cursor:pointer;text-underline-offset:.28em}
+.plain:hover{text-decoration:underline;text-decoration-thickness:1px}
+.menu-button{display:none;align-items:center;gap:.6em}
+.menu-button::before{content:"";width:1.1em;height:.44em;border-radius:50%;background:var(--blue);transition:height .3s cubic-bezier(.2,.7,.2,1)}
+.lit .menu-button::before{background:#4a52c4}
+.menu-button:hover::before,.menu-button:focus-visible::before{height:1.1em}
+.js .menu-button{display:inline-flex}
+.js .top nav{display:none}
+.held{overflow:hidden;scrollbar-gutter:stable}
+
+/* The menu: a dark stage and one follow spot */
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;background:var(--dark);color:var(--dark-ink);color-scheme:dark}
+dialog .quiet{color:var(--dark-quiet)}
+dialog::backdrop{background:var(--dark)}
+dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:14px var(--gutter)}
+dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+#menu[open]{display:grid;grid-template-rows:auto 1fr auto;overflow:hidden auto}
+#menu>:not(.stage){position:relative}
+.stage{position:fixed;left:0;top:0;width:calc(var(--r)*2);height:calc(var(--r)*2);transform:translate(calc(var(--mx) - var(--r)),calc(var(--my) - var(--r)));clip-path:circle(50%);overflow:hidden;pointer-events:none;transition:clip-path .8s cubic-bezier(.2,.7,.2,1)}
+@starting-style{#menu[open] .stage{clip-path:circle(0%)}}
+.stage div{position:absolute;inset:-9%;transform:translate(calc(var(--dx,0)*-8%),calc(var(--dy,0)*-8%))} /* the photograph lags behind the light */
+.stage img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:var(--x,50%) var(--y,30%);transform-origin:var(--x,50%) var(--y,30%);transform:scale(var(--z,1));opacity:0;transition:opacity .45s}
+.stage img.on{opacity:1}
+.list{align-self:center;padding:12px var(--gutter);display:grid}
+.list a{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .9em;width:fit-content;padding:.07em 0;text-decoration:none;color:var(--dark-quiet)}
+.list .name{font-weight:600;font-size:min(6vw,9.4dvh);line-height:1.16;letter-spacing:-.025em;transition:color .3s}
+.list a>.quiet{position:fixed;right:var(--gutter);bottom:32px;opacity:0;transition:opacity .3s;color:var(--dark-ink);pointer-events:none}
+.list a.on .name{color:var(--dark-ink)}
+.list a.on>.quiet{opacity:1}
+.list [aria-current] .name::after{content:"";display:inline-block;width:.42em;height:.17em;margin-left:.28em;vertical-align:.24em;border-radius:50%;background:var(--blue)}
+.other{padding:14px var(--gutter) 22px}
+.other a{display:inline-flex;align-items:center;min-height:44px}
+
+/* The photo viewer */
+.photos figure,.hero .frame{position:relative}
+.enlarge{position:absolute;inset:0;width:100%;border:0;padding:0;background:none;cursor:zoom-in}
+.enlarge:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.shot{display:grid;place-items:center;min-height:0;padding:0 clamp(0px,3vw,48px);touch-action:pan-y pinch-zoom}
+.shot img{width:auto;height:auto;max-width:100%;max-height:100%}
+.viewer .shot{grid-template-rows:minmax(0,1fr)}
+
+/* Next project, waiting in its own light */
+.end a.next{display:grid;grid-template-columns:3fr 2fr;gap:28px var(--gap);align-items:center;margin-top:clamp(20px,5vw,72px);text-decoration:none}
+.next span>span,.next strong{display:block}
+.next strong{font-weight:600;font-size:clamp(2.4rem,5vw,4.5rem);line-height:1.06;letter-spacing:-.025em}
+.disc img{aspect-ratio:3/2;height:auto;object-fit:cover;object-position:50% 25%;clip-path:circle(31% at 50% 50%);transition:clip-path .7s cubic-bezier(.2,.7,.2,1)}
+.next:hover img,.next:focus-visible img{clip-path:circle(75% at 50% 50%)}
+.hero img{view-transition-name:show}
+::view-transition-group(show),::view-transition-group(photo){animation-duration:.55s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+.print{justify-self:start;text-decoration:underline;text-decoration-thickness:1px}
+html:not(.js) .print{display:none}
+@media(max-width:760px){
+  .top{position:sticky;top:0;background:var(--dark)}
+  .lit .top{background:var(--pale)}
+  .list{align-self:start;padding-top:20px}
+  .list a{padding:.28em 0}
+  .list a>.quiet,.other{font-size:.9375rem}
+  .list .name{font-size:min(9.4vw,6.4dvh)}
+  .end a.next{grid-template-columns:minmax(0,1fr)}
+  .disc img{clip-path:circle(40% at 50% 50%)}
+}
+@media(prefers-reduced-motion:reduce){.top,.stage,.stage img,.disc img,.menu-button::before{transition:none}}
+@media print{
+  .top,.foot,.print,.skip,.person img,dialog{display:none!important}
+  body.lit{background:none;color:#000;font-size:10.5pt}
+  .person,.cv{padding:0 0 8mm;grid-template-columns:1fr}
+  .cv{gap:7mm}.cv section{grid-template-columns:38mm 1fr}
+  .cv h2{font-size:12pt}.cv li{padding:1.6mm 0;break-inside:avoid;grid-template-columns:24mm 1fr}
+  .person h1{font-size:26pt}
 }
 .foot{grid-template-columns:1fr auto}
 @media(max-width:760px){.foot{grid-template-columns:1fr}}
