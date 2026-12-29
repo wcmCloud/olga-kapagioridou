@@ -215,5 +215,12 @@ html:not(.js) .print{display:none}
 }
 .end>.next{grid-column:1/-1}
 @media(max-width:760px){.end{grid-template-columns:minmax(0,1fr)}}
+/* Home: project titles and lines, a step smaller than the names */
+.home .scene h2{font-size:2.75vw}
+.home .scene h2+p{font-size:1rem}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  .home .scene h2{font-size:clamp(1.7rem,7.3vw,3.1rem)}
+  .home .scene h2+p{font-size:.9375rem}
+}
 .foot{grid-template-columns:1fr auto}
 @media(max-width:760px){.foot{grid-template-columns:1fr}}
