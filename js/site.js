@@ -3,6 +3,11 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, from = document) => from.querySelector(s);
 const $$ = (s, from = document) => [...from.querySelectorAll(s)];
 
+/* A swipe that starts at the side of the screen may be the browser's own Back or Forward. The page never blocks it and
+   never acts while it moves: only if the finger lifts normally, so the browser did not take it, may the page answer. */
+const side = t => t.clientX < 40 ? -1 : t.clientX > innerWidth - 30 ? 1 : 0;
+const across = (a, b) => { const x = b.clientX - a.clientX, y = b.clientY - a.clientY; return Math.abs(x) > 40 && Math.abs(x) > 1.5 * Math.abs(y) ? Math.sign(x) : 0; };
+
 /* Home: one whole photograph with its words at a time. */
 const act = $(".scenes");
 if (act) {
@@ -51,11 +56,14 @@ if (act) {
   set.addEventListener("touchstart", e => { from = touch.matches && e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
   set.addEventListener("touchmove", e => {
     if (!touch.matches || e.touches.length > 1) { from = null; return; }
-    if (e.cancelable) e.preventDefault();
+    if (e.cancelable && !(from && side(from))) e.preventDefault();
     if (!from) return;
     const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY, d = Math.abs(x) > Math.abs(y) ? x : y;
+    if (d === x && side(from)) return;
     if (Math.abs(d) > 28) { from = null; go(at + Math.sign(d)); }
   }, { passive: false });
+  set.addEventListener("touchend", e => { if (from && side(from) === 1 && across(from, e.changedTouches[0]) === -1) go(at + 1); from = null; });
+  set.addEventListener("touchcancel", () => { from = null; });
   // A trackpad or mouse on a tablet: one push, one scene.
   let quiet = 0;
   set.addEventListener("wheel", e => {
@@ -113,8 +121,10 @@ if (gallery && $(".row", gallery)) {
   frames.addEventListener("touchmove", e => {
     if (!from || e.touches.length > 1) { from = null; return; }
     const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY;
-    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; byHand(at + Math.sign(x)); }
+    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y) && !side(from)) { from = null; byHand(at + Math.sign(x)); }
   }, { passive: true });
+  frames.addEventListener("touchend", e => { if (from && side(from) === 1 && across(from, e.changedTouches[0]) === -1) byHand(at + 1); from = null; });
+  frames.addEventListener("touchcancel", () => { from = null; });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; state(); }, { threshold: .3 }).observe(frames);
   document.addEventListener("visibilitychange", state);
   new MutationObserver(state).observe(document.body, { subtree: true, attributeFilter: ["open"] });
@@ -158,6 +168,14 @@ addEventListener("pageshow", e => {
   if (back && from != null) { openMenu(panels[from] || here, true); menu.tabIndex = -1; menu.focus(); }
   else if (menu.open) menu.close();
 });
+
+// Home and About: a swipe in from the left shows the menu, whenever the browser has not used it to go back.
+if (document.body.matches(".home, .lit")) {
+  let from = null;
+  addEventListener("touchstart", e => { from = e.touches.length === 1 && side(e.touches[0]) === -1 && !$("dialog[open]") && (visualViewport?.scale ?? 1) < 1.05 ? e.touches[0] : null; }, { passive: true });
+  addEventListener("touchend", e => { if (from && across(from, e.changedTouches[0]) === 1) openMenu(here, false); from = null; }, { passive: true });
+  addEventListener("touchcancel", () => { from = null; }, { passive: true });
+}
 
 /* Full screen: any photograph on a play page. */
 const photos = $$(".frames img");
@@ -210,14 +228,16 @@ if (photos.length) {
     if (!from || e.touches.length > 1) { from = null; return; }
     const x = from.clientX - e.touches[0].clientX, y = from.clientY - e.touches[0].clientY;
     if (Math.hypot(x, y) > 10) moved = true;
-    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { from = null; if (many) show(at + Math.sign(x)); }
+    if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y)) { if (side(from)) return; from = null; if (many) show(at + Math.sign(x)); }
     else if (y < -90) { from = null; viewer.close(); }
   }, { passive: true });
   // Browsers can swallow the first tap after a flick, so a tap is read from the touch itself.
   shot.addEventListener("touchend", e => {
     if (from && !moved && e.cancelable) { e.preventDefault(); tap(from.clientX); }
+    else if (from && many && side(from) === 1 && across(from, e.changedTouches[0]) === -1) show(at + 1);
     from = null;
   });
+  shot.addEventListener("touchcancel", () => { from = null; });
 }
 
 $(".print")?.addEventListener("click", () => print());

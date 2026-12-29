@@ -67,6 +67,7 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 /* Pages about the person: the lights are up */
 .lit{background:var(--pale);color:var(--pale-ink);color-scheme:light}
 .lit .quiet{color:var(--pale-quiet)}
+.lit{touch-action:pan-y pinch-zoom}
 .person{padding:clamp(96px,11vw,150px) var(--gutter) 0;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(36px,5vw,80px);align-items:end}
 .person .text{display:grid;gap:26px;max-width:46rem}
 .cv{padding:var(--space) var(--gutter);display:grid;gap:clamp(56px,7vw,100px)}
