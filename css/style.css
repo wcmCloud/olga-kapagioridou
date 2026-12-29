@@ -103,6 +103,7 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 .home-link svg{flex:none;margin-top:-2px}
 @media(max-width:350px){.home-link{font-size:1.0625rem;gap:7px}.top,dialog .bar{column-gap:10px}}
 #menu{outline:0}
+#menu .quiet{color:var(--dark-quiet)}
 #menu.back .panels{animation:none}
 .js .menu-button{display:inline-flex}
 .js .top nav{display:none}
