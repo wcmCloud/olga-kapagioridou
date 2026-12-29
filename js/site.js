@@ -38,6 +38,14 @@ if (act) {
     if (!d || at + d < 0 || at + d >= n) return;
     e.preventDefault(); go(at + d);
   });
+  // On the home page itself the name goes straight back to the opening view.
+  $$(".home-link").forEach(a => a.addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    $("#menu").close();
+    history.replaceState(null, "", location.pathname);
+    go(0);
+  }));
   // One swipe, up or sideways, turns exactly one scene, however hard the flick.
   let from = null;
   set.addEventListener("touchstart", e => { from = touch.matches && e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
