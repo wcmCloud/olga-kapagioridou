@@ -68,7 +68,7 @@ if (act) {
 const gallery = $(".gallery");
 let turn = () => {};
 if (gallery && $(".row", gallery)) {
-  const frames = $(".frames", gallery), all = $$(".photo", frames), marks = $$(".line i", gallery), pause = $(".pause", gallery), count = $(".row p", gallery);
+  const frames = $(".frames", gallery), all = $$(".photo", frames), marks = $$(".strip button", gallery), pause = $(".pause", gallery), count = $(".row p", gallery);
   let at = 0, auto = !calm, seen = true;
   // It waits while the photographs are off screen, the tab is hidden, or the menu or full screen is open.
   const state = () => {
@@ -80,17 +80,18 @@ if (gallery && $(".row", gallery)) {
   turn = i => {
     at = (i + all.length) % all.length;
     all.forEach((p, k) => p.classList.toggle("on", k === at));
-    marks.forEach((m, k) => { m.classList.toggle("past", k < at); m.classList.toggle("now", k === at); });
-    count.textContent = `${at + 1} / ${all.length}`;
+    marks.forEach((m, k) => { m.classList.toggle("now", k === at); m.setAttribute("aria-current", k === at); });
+    count.textContent = `Photo ${at + 1} of ${all.length}`;
   };
   // Moving by hand stops the automatic change; Play starts it again.
   const byHand = i => { auto = false; state(); turn(i); };
-  $(".line", gallery).addEventListener("animationend", async () => {
+  $(".strip", gallery).addEventListener("animationend", async () => {
     const next = $("img", all[(at + 1) % all.length]), from = at;
     next.loading = "eager";
     await next.decode().catch(() => {});
     if (auto && at === from) turn(at + 1);
   });
+  marks.forEach((m, k) => m.addEventListener("click", () => byHand(k)));
   pause.addEventListener("click", () => { auto = !auto; state(); });
   $(".prev", gallery).addEventListener("click", () => byHand(at - 1));
   $(".following", gallery).addEventListener("click", () => byHand(at + 1));
@@ -161,7 +162,7 @@ if (photos.length) {
     <div class="bar bottom-bar"><button type="button" class="plain prev">Previous</button><p aria-live="polite"></p><button type="button" class="plain following">Next</button></div>`;
   document.body.append(viewer);
   const shot = $(".shot", viewer), many = photos.length > 1;
-  let at = 0, opener = null;
+  let at = 0;
   const show = i => {
     at = (i + photos.length) % photos.length;
     const img = photos[at].cloneNode();
@@ -173,21 +174,20 @@ if (photos.length) {
     if (many) for (const k of [1, -1]) photos[(at + k + photos.length) % photos.length].loading = "eager";
   };
   if (!many) $$(".prev, .following", viewer).forEach(b => b.style.visibility = "hidden");
-  const open = (i, from) => { opener = from; show(i); viewer.showModal(); document.documentElement.classList.add("held"); };
+  const open = i => { show(i); viewer.showModal(); document.documentElement.classList.add("held"); };
   photos.forEach((p, i) => {
     p.classList.add("enlarge"); p.tabIndex = 0; p.setAttribute("role", "button");
     p.setAttribute("aria-label", "Open full screen: " + p.alt);
-    p.addEventListener("click", () => open(i, null));
-    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i, null); } });
+    p.addEventListener("click", () => open(i));
+    p.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(i); } });
   });
-  $$(".wall button").forEach((b, i) => b.addEventListener("click", () => open(i, b)));
   $(".close", viewer).addEventListener("click", () => viewer.close());
   $(".prev", viewer).addEventListener("click", () => show(at - 1));
   $(".following", viewer).addEventListener("click", () => show(at + 1));
   viewer.addEventListener("close", () => {
     document.documentElement.classList.remove("held");
     turn(at);
-    (opener || photos[at]).focus({ preventScroll: true });
+    photos[at].focus({ preventScroll: true });
   });
   viewer.addEventListener("keydown", e => {
     if (e.key === "ArrowLeft" && many) show(at - 1);
