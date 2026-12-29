@@ -11,8 +11,6 @@
   --gap:clamp(20px,2.6vw,40px);
   --space:clamp(88px,13vw,200px);
 }
-@view-transition{navigation:auto}
-::view-transition-group(root){animation-duration:.35s}
 
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -62,7 +60,7 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
   .top ul{gap:22px}
 }
 @media(max-width:420px){.top{font-size:1rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}@view-transition{navigation:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* Pages about the person: the lights are up */
 .lit{background:var(--pale);color:var(--pale-ink);color-scheme:light}
@@ -110,6 +108,9 @@ dt{color:var(--dark-quiet);font-size:.9375rem}
 #menu .quiet{color:var(--dark-quiet)}
 #menu.back .panels{animation:none}
 .js .menu-button{display:inline-flex}
+/* The page is shown once site.js has settled which view it opens with, and that view does not fade in */
+.wait body{visibility:hidden}
+.still *,.still *::before,.still *::after{transition:none!important}
 .js .top nav{display:none}
 .held{overflow:hidden;scrollbar-gutter:stable}
 
@@ -312,7 +313,9 @@ html:not(.js) .row,html:not(.js) .strip{display:none}
   .scene.facts p:not(.lead){font-size:.9375rem;line-height:1.4}
   .scene .facts-list dt{font-size:.8125rem}
 }
-.end>.next{grid-column:1/-1}
+.end>.next,.end>.full{grid-column:1/-1}
+.end>.full{justify-self:start;padding:10px 0;font-size:1.0625rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.28em}
+.end>.full:hover{text-decoration-thickness:2px}
 @media(max-width:760px){.end{grid-template-columns:minmax(0,1fr)}}
 /* Home: project titles and lines, a step smaller than the names */
 .home .scene h2{font-size:2.75vw}

@@ -55,7 +55,7 @@ if (act) {
   $$(".home-link").forEach(a => a.addEventListener("click", e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (history.state?.list) toOpening();
+    if (history.state?.n === 1) toOpening();
     else { $("#menu").close(); history.replaceState(history.state, "", location.pathname); go(0); }
   }));
   // One swipe, up or sideways, turns exactly one scene, however hard the flick.
@@ -160,106 +160,94 @@ menu.addEventListener("keydown", e => {
   $("a", next).focus(); pick(next);
 });
 $(".close", menu).addEventListener("click", () => menu.close());
-menu.addEventListener("close", () => { document.documentElement.classList.remove("held"); if (history.state?.list) { history.replaceState({ ...history.state, menu: null }, ""); settle(); } });
+menu.addEventListener("close", () => { document.documentElement.classList.remove("held"); if (home && history.state?.n === 1) { history.replaceState({ n: 1, menu: null }, ""); settle(); } });
 
-/* Going back. From any play, back leads to the open menu if the play was chosen there, and otherwise to the opening view of
-   the home page. Nothing else ever lies underneath. history.state: n = steps from the opening view (0), list = the home page
-   with its menu open (1), menu = which item was chosen. A play replaces the play before it instead of adding a step. */
-const page = file(location.pathname), local = location.protocol === "file:"; // opened from a folder, a page may not name another as its address
-let leaving = false, was = history.state?.n;
+/* Going back. Two steps of the home page always lie under a play: the opening view (n 0) and, on top of it, the step that was
+   left (n 1), which keeps the menu item if the play was chosen in the menu. So one step back is either the open menu or the
+   opening view, and nothing has to be loaded twice. A play (n 2) takes the place of the play before it. */
+const page = file(location.pathname), root = document.documentElement;
+let leaving = false, was;
 function toOpening() { if (!leaving) { leaving = true; setTimeout(() => history.back(), 0); } }
-// The menu closed again is the opening view: do not keep two of them.
-function settle() { if (home && history.state?.list && home.at === 0 && !menu.open) toOpening(); }
+// Without the open menu both steps look the same: go on to the lower one, unseen, so that the next back leaves the site.
+function settle() { if (home && history.state?.n === 1 && home.at === 0 && !menu.open) toOpening(); }
 const restore = () => {
   let s = history.state;
   const before = was;
   was = s?.n;
-  // This step belongs to another page than the one on show: load that one.
-  if (file(location.pathname) !== page) { location.reload(); return; }
+  if (file(location.pathname) !== page) { // under a play that was opened from outside
+    if (s?.n === 1) toOpening(); else location.reload();
+    return;
+  }
   if (!home) { if (menu.open) menu.close(); return; }
   if (s?.n == null) return;
   history.scrollRestoration = "manual";
-  if (s.list) {
-    const last = memo.take("list"); // another play was opened since, without returning here
-    if (last) history.replaceState(s = { ...s, menu: last.menu ? panels.findIndex(p => $("a", p).getAttribute("href") === last.file) : null }, "");
-  }
+  const last = s.n === 1 && memo.take("list"); // another play was opened since, without returning here
+  if (last) history.replaceState(s = { n: 1, menu: last.menu ? panels.findIndex(p => $("a", p).getAttribute("href") === last.file) : null }, "");
   home.go(0);
-  if (s.list && s.menu != null) { openMenu(panels[s.menu] || here, true); menu.tabIndex = -1; menu.focus(); }
+  if (s.n === 1 && s.menu != null) { openMenu(panels[s.menu] || here, true); menu.tabIndex = -1; menu.focus(); }
   else if (menu.open) menu.close();
   else if (before !== 0) settle();
 };
-addEventListener("popstate", () => { leaving = false; restore(); });
-addEventListener("pageshow", e => { leaving = false; if (e.persisted) { was = undefined; restore(); } });
-// The short fade between two pages sits on top of the new one: hand a click made meanwhile to what is under it.
-addEventListener("click", e => {
-  if (!e.isTrusted || e.target !== document.documentElement) return;
-  const until = performance.now() + 600;
-  (function look() {
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent("click", e));
-    else if (performance.now() < until) requestAnimationFrame(look);
-  })();
+// Everything is in place before the page is shown; changes only fade once it is.
+const shown = () => { root.classList.remove("wait"); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("still"))); };
+addEventListener("popstate", () => { leaving = false; root.classList.add("still"); restore(); shown(); });
+addEventListener("pageshow", e => { leaving = false; if (e.persisted) { was = undefined; restore(); shown(); } });
+// The browser may keep the home page as it was left, so it is left the way it has to come back.
+addEventListener("pagehide", () => {
+  if (!home || history.state?.n == null) return;
+  root.classList.add("still");
+  if (!menu.open) home.go(0);
+  root.offsetHeight;
 });
-const steps = memo.take("next");
-if (arrival === "navigate" && steps != null) history.replaceState({ n: steps }, "");
-was = undefined;
+if (arrival === "navigate" && memo.take("next")) history.replaceState({ n: 2 }, "");
 if (arrival !== "navigate") restore();
+shown();
 // Someone who came straight to a play gets the home page underneath it, at their first tap: browsers ignore steps added sooner.
 const ground = () => {
-  if (home || local || history.state?.n != null || navigator.userActivation?.isActive === false) return;
+  if (home || location.protocol === "file:" || history.state?.n != null || navigator.userActivation?.isActive === false) return;
   const at = location.href;
   history.scrollRestoration = "manual"; // the home page is not to open as far down as this one was read
   history.replaceState({ n: 0 }, "", "index.html");
-  history.pushState({ n: 1 }, "", at);
+  history.pushState({ n: 1, menu: null }, "", "index.html");
+  history.scrollRestoration = "manual";
+  history.pushState({ n: 2 }, "", at);
   history.scrollRestoration = "auto";
-  was = 1;
+  was = 2;
 };
 for (const t of ["pointerup", "touchend", "keydown", "click"]) addEventListener(t, ground, { capture: true, passive: true });
 
 document.addEventListener("click", e => {
   const a = e.target.closest?.("a[href]");
   if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const to = new URL(a.href), f = file(to.pathname), inMenu = menu.contains(a);
+  const to = new URL(a.href), f = file(to.pathname), inMenu = menu.contains(a), n = history.state?.n;
   if (to.origin !== location.origin || folder(to.pathname) !== folder(location.pathname)) return;
   if (f === page) {
     if (inMenu) { e.preventDefault(); menu.close(); }
     else if (to.hash && !home) { e.preventDefault(); const s = history.state; location.replace(to); history.replaceState(s, ""); } // no extra step
     return;
   }
-  const row = inMenu ? panels.indexOf(a.closest("li")) : null;
   a.blur(); // a page kept in memory would otherwise pick this link again on return
   if (home) {
     history.scrollRestoration = "manual"; // restore() shows the opening view
-    if (inMenu && !history.state?.list) {
+    if (n !== 1) {
       history.replaceState({ n: 0 }, "");
-      history.pushState({ n: 1, list: true }, "");
+      history.pushState({ n: 1 }, "");
       history.scrollRestoration = "manual";
     }
-    const list = !!history.state?.list;
-    history.replaceState(list ? { n: 1, list, menu: row } : { n: 0 }, "");
+    history.replaceState({ n: 1, menu: inMenu ? panels.indexOf(a.closest("li")) : null }, "");
+    was = 1;
     memo.take("list");
-    memo.put("next", list ? 2 : 1);
-    return;
-  }
-  const n = history.state?.n;
-  if (f === "index.html") {
-    if (!(n > 0)) return;
+    memo.put("next", true);
+  } else if (n > 0 && f === "index.html") {
     // Return to the opening view that is already there instead of adding another one.
     e.preventDefault();
     const other = setTimeout(() => location.assign(to), 900);
     addEventListener("pagehide", () => clearTimeout(other), { once: true });
     history.go(-n);
-  } else if (n === 1 && inMenu && !local) {
-    // This step becomes the home page with its menu open, and the new play goes on top.
-    memo.take("list");
-    memo.put("next", 2);
-    history.scrollRestoration = "manual";
-    history.replaceState({ n: 1, list: true, menu: row }, "", "index.html");
   } else if (n > 0) {
-    // From one play straight to another: the new one takes its place.
     e.preventDefault();
-    if (n > 1) memo.put("list", { file: f, menu: inMenu });
-    memo.put("next", n);
+    memo.put("list", { file: f, menu: inMenu });
+    memo.put("next", true);
     location.replace(to);
   }
 });
