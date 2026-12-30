@@ -177,17 +177,16 @@ dialog .bar a{display:inline-flex;align-items:center;min-height:44px;text-decora
 .shot img{width:auto;height:auto;max-width:100%;max-height:100%}
 .viewer .shot{grid-template-rows:minmax(0,1fr)}
 
-/* Next project, waiting in its own light */
-.end a.next{display:grid;grid-template-columns:3fr 2fr;gap:28px var(--gap);align-items:center;margin-top:clamp(20px,5vw,72px);text-decoration:none}
+/* The next play: a line, a title and a small photograph */
+.end a.next{display:grid;grid-template-columns:minmax(0,1fr) clamp(116px,18vw,260px);gap:var(--gap);align-items:center;padding:20px 0;border-block:1px solid #ffffff2e;text-decoration:none}
 .next span>span,.next strong{display:block}
-.next strong{font-weight:600;font-size:clamp(2.4rem,5vw,4.5rem);line-height:1.06;letter-spacing:-.025em}
-.disc img{aspect-ratio:3/2;height:auto;object-fit:cover;object-position:50% 25%;clip-path:circle(31% at 50% 50%);transition:clip-path .7s cubic-bezier(.2,.7,.2,1)}
-.next:hover img,.next:focus-visible img{clip-path:circle(75% at 50% 50%)}
+.next .quiet{font-size:1rem}
+.next strong{margin-top:4px;font-weight:600;font-size:clamp(1.5rem,2.4vw,2.1rem);line-height:1.15;letter-spacing:-.015em}
+.next img{aspect-ratio:3/2;object-fit:cover;object-position:50% 25%}
+.next:hover strong,.next:focus-visible strong{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
 .print{justify-self:start;text-decoration:underline;text-decoration-thickness:1px}
 html:not(.js) .print{display:none}
 @media(max-width:760px){
-  .end a.next{grid-template-columns:minmax(0,1fr)}
-  .disc img{clip-path:circle(40% at 50% 50%)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
 @media print{
@@ -289,7 +288,8 @@ html:not(.js) .frames .photo{position:static;opacity:1;visibility:visible;margin
 html:not(.js) .row,html:not(.js) .strip{display:none}
 .js .home .foot img{width:150px}
 .js .home.up .foot{opacity:1;transition:opacity .75s .5s}
-.end{padding-top:clamp(56px,8vw,120px)}
+.end{padding-block:clamp(48px,6vw,88px);gap:20px}
+.other{display:flex;flex-wrap:wrap;gap:4px 28px}
 .end>:first-child:last-child{margin-top:0}
 @media(max-width:760px),(max-aspect-ratio:1/1){
   .scene{grid-template-columns:minmax(0,1fr);gap:20px;align-content:center;padding:62px var(--gutter) 48px;--h:46svh}
@@ -334,6 +334,9 @@ html:not(.js) .row,html:not(.js) .strip{display:none}
   .frames{height:calc(100svh - 232px)}.frames img{max-height:calc(100svh - 232px)}
 }
 @media(min-width:761px){.end{padding-inline:3vw}}
+@media(max-aspect-ratio:1/1){.end{padding-inline:var(--gutter)}}
+.scene .text a.full{display:inline-block;margin:-7px 26px -7px 0;padding:7px 0}
+.js .scene p.full{justify-self:start}
 .viewer .bar{min-height:60px}
 .viewer .top-bar{justify-content:flex-end}
 .viewer .plain{padding:0 2px;min-height:52px}
